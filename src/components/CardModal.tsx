@@ -12,7 +12,9 @@ import {
   Wifi,
   RotateCcw,
   Sliders,
+  AlertCircle,
 } from 'lucide-react';
+import { FIRESTORE_LIMITS } from '../services/firestoreSanitizer';
 
 interface CardModalProps {
   isOpen: boolean;
@@ -91,8 +93,10 @@ export const CardModal: React.FC<CardModalProps> = ({
     return DEFAULT_CARD_TYPES;
   });
   const [newCardTypeInput, setNewCardTypeInput] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
+    setFormError(null);
     if (initialCard) {
       setName(initialCard.name);
       setBank(initialCard.bank);
@@ -193,19 +197,72 @@ export const CardModal: React.FC<CardModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !bank.trim() || !last4.trim()) return;
+    setFormError(null);
+
+    const trimmedName = name.trim();
+    const trimmedBank = bank.trim();
+    const trimmedLast4 = last4.trim();
+    const parsedLimit = creditLimit.trim() === '' ? 50000 : parseFloat(creditLimit);
+    const cutoff = Math.round(Number(billingCutoffDay));
+    const due = Math.round(Number(paymentDueDay));
+    const trimmedType = (cardType || 'VISA').trim();
+
+    if (!trimmedName) {
+      setFormError('กรุณาระบุชื่อบัตรเครดิต');
+      return;
+    }
+    if (trimmedName.length > FIRESTORE_LIMITS.CARD_NAME_MAX_LEN) {
+      setFormError(
+        `ชื่อบัตรเครดิตยาวเกิน ${FIRESTORE_LIMITS.CARD_NAME_MAX_LEN} ตัวอักษร (ปัจจุบัน ${trimmedName.length} ตัวอักษร)`
+      );
+      return;
+    }
+    if (!trimmedBank) {
+      setFormError('กรุณาระบุชื่อธนาคารหรือผู้ออกบัตร');
+      return;
+    }
+    if (trimmedBank.length > FIRESTORE_LIMITS.CARD_BANK_MAX_LEN) {
+      setFormError(
+        `ชื่อธนาคารยาวเกิน ${FIRESTORE_LIMITS.CARD_BANK_MAX_LEN} ตัวอักษร (ปัจจุบัน ${trimmedBank.length} ตัวอักษร)`
+      );
+      return;
+    }
+    if (!trimmedLast4) {
+      setFormError('กรุณาระบุเลข 4 ตัวท้ายของบัตร');
+      return;
+    }
+    if (trimmedLast4.length > FIRESTORE_LIMITS.CARD_LAST4_MAX_LEN) {
+      setFormError(`เลขท้ายบัตรต้องไม่เกิน ${FIRESTORE_LIMITS.CARD_LAST4_MAX_LEN} ตัวอักษร`);
+      return;
+    }
+    if (!Number.isFinite(parsedLimit) || parsedLimit < 0) {
+      setFormError('วงเงินบัตรเครดิตต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป');
+      return;
+    }
+    if (!Number.isFinite(cutoff) || cutoff < 1 || cutoff > 31) {
+      setFormError('วันตัดรอบบิลต้องอยู่ระหว่างวันที่ 1 ถึง 31');
+      return;
+    }
+    if (!Number.isFinite(due) || due < 1 || due > 31) {
+      setFormError('วันครบกำหนดชำระต้องอยู่ระหว่างวันที่ 1 ถึง 31');
+      return;
+    }
+    if (trimmedType.length > FIRESTORE_LIMITS.CARD_TYPE_MAX_LEN) {
+      setFormError(`ประเภทบัตรยาวเกิน ${FIRESTORE_LIMITS.CARD_TYPE_MAX_LEN} ตัวอักษร`);
+      return;
+    }
 
     onSave({
       id: initialCard?.id,
-      name: name.trim(),
-      bank: bank.trim(),
-      last4: last4.replace(/\D/g, '').slice(0, 4) || '0000',
-      creditLimit: parseFloat(creditLimit) || 50000,
-      billingCutoffDay: Number(billingCutoffDay) || 15,
-      paymentDueDay: Number(paymentDueDay) || 5,
+      name: trimmedName,
+      bank: trimmedBank,
+      last4: trimmedLast4.replace(/\D/g, '').slice(0, 4) || trimmedLast4.slice(0, 4),
+      creditLimit: parsedLimit,
+      billingCutoffDay: cutoff,
+      paymentDueDay: due,
       colorGradient,
       accentColor,
-      cardType: cardType.trim() || 'VISA',
+      cardType: trimmedType || 'VISA',
       status: 'active',
     });
     onClose();
@@ -337,6 +394,13 @@ export const CardModal: React.FC<CardModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {formError && (
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           {/* Card Name & Bank */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -347,7 +411,10 @@ export const CardModal: React.FC<CardModalProps> = ({
                 type="text"
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder="เช่น KBank Passion, SCB Beyond"
                 className="w-full px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
               />
@@ -361,7 +428,10 @@ export const CardModal: React.FC<CardModalProps> = ({
                 type="text"
                 required
                 value={bank}
-                onChange={(e) => setBank(e.target.value)}
+                onChange={(e) => {
+                  setBank(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder="เช่น กสิกรไทย, ไทยพาณิชย์, KTC"
                 className="w-full px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
               />

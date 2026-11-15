@@ -77,52 +77,48 @@ export const DueAlertBanner: React.FC<DueAlertBannerProps> = ({
   if (dueStatuses.length === 0 && (!cards || cards.length === 0)) return null;
 
   return (
-    <div className="space-y-2">
-      {/* If there are urgent cards, show compact warning banner */}
+    <div className="space-y-1.5">
+      {/* If there are urgent cards, show ultra-compact warning banner (~50% smaller height) */}
       {urgentCards.length > 0 ? (
-        <div className="relative overflow-hidden rounded-xl border border-rose-500/30 bg-gradient-to-r from-rose-950/70 via-slate-900 to-amber-950/50 p-3 sm:p-3.5 shadow-lg shadow-rose-950/20 backdrop-blur-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-rose-500/20">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 shrink-0">
-                <BellRing className="w-4 h-4" />
+        <div className="relative overflow-hidden rounded-xl border border-rose-500/30 bg-gradient-to-r from-rose-950/70 via-slate-900 to-amber-950/50 px-2.5 py-2 sm:px-3 sm:py-2 shadow-md shadow-rose-950/20 backdrop-blur-sm">
+          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-rose-500/20">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="p-1 rounded-md bg-rose-500/20 text-rose-400 border border-rose-500/30 shrink-0">
+                <BellRing className="w-3.5 h-3.5" />
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-xs sm:text-sm font-bold text-white tracking-tight">
-                    แจ้งเตือนกำหนดชำระบัตรเครดิต ({urgentCards.length} ใบ)
-                  </h2>
-                  <span className="text-[11px] font-medium text-rose-300">
-                    · ใกล้ถึงกำหนด
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-300 leading-snug truncate">
-                  ตรวจสอบยอดชำระและวันครบกำหนด เพื่อหลีกเลี่ยงดอกเบี้ยและค่าธรรมเนียม
-                </p>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h2 className="text-[11px] sm:text-xs font-bold text-white tracking-tight truncate">
+                  แจ้งเตือนกำหนดชำระ ({urgentCards.length} ใบ)
+                </h2>
+                <span className="hidden md:inline text-[10px] font-medium text-rose-300/90 shrink-0">
+                  · ตรวจสอบยอดเพื่อเลี่ยงดอกเบี้ย
+                </span>
               </div>
             </div>
 
-            {/* Notification permission button */}
-            <div className="flex items-center gap-2 shrink-0">
+            {/* Compact Notification permission button */}
+            <div className="flex items-center gap-1.5 shrink-0">
               {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
                 <button
                   type="button"
                   onClick={requestBrowserNotification}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition whitespace-nowrap shrink-0 cursor-pointer"
+                  className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1 transition whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <BellRing className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span>เปิดเตือนบนเบราว์เซอร์</span>
+                  <BellRing className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                  <span className="hidden sm:inline">เปิดเตือนบนเบราว์เซอร์</span>
+                  <span className="sm:hidden">แจ้งเตือน</span>
                 </button>
               )}
               {testNotificationSent && (
-                <span className="text-[11px] text-emerald-400 flex items-center gap-1 whitespace-nowrap">
-                  <Check className="w-3 h-3" /> ส่งทดสอบแล้ว
+                <span className="text-[10px] text-emerald-400 flex items-center gap-1 whitespace-nowrap">
+                  <Check className="w-2.5 h-2.5" /> ส่งทดสอบแล้ว
                 </span>
               )}
             </div>
           </div>
 
-          {/* Compact Cards List in Alert */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-2.5">
+          {/* Ultra-Compact Alert Cards List */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 mt-1.5 max-h-[140px] sm:max-h-[112px] overflow-y-auto pr-0.5">
             {urgentCards.map((status) => {
               const isOverdue = status.severity === 'overdue';
               const isCritical = status.severity === 'critical';
@@ -130,7 +126,7 @@ export const DueAlertBanner: React.FC<DueAlertBannerProps> = ({
               return (
                 <div
                   key={status.card.id}
-                  className={`p-2.5 sm:p-3 rounded-lg border transition-all ${
+                  className={`px-2 py-1.5 rounded-lg border transition-all flex flex-col gap-1 min-w-0 ${
                     isOverdue
                       ? 'bg-rose-950/50 border-rose-500/50 hover:border-rose-400'
                       : isCritical
@@ -138,68 +134,59 @@ export const DueAlertBanner: React.FC<DueAlertBannerProps> = ({
                       : 'bg-slate-900/80 border-slate-700/80 hover:border-slate-600'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-6 h-6 rounded-md bg-slate-800 flex items-center justify-center text-slate-300 shrink-0">
-                        <CardIcon className="w-3.5 h-3.5 text-indigo-400" />
+                  {/* Row 1: Card name + last4 + days badge */}
+                  <div className="flex items-center justify-between gap-1.5 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="w-4 h-4 rounded bg-slate-800 flex items-center justify-center text-slate-300 shrink-0">
+                        <CardIcon className="w-2.5 h-2.5 text-indigo-400" />
                       </div>
-                      <div className="min-w-0">
-                        <h3 className="text-xs font-semibold text-white truncate">
-                          {status.card.name}
-                        </h3>
-                        <p className="text-[10px] text-slate-400 truncate">
-                          {status.card.bank} · •••• {status.card.last4}
-                        </p>
-                      </div>
+                      <h3 className="text-[11px] font-semibold text-white truncate leading-tight">
+                        {status.card.name}
+                      </h3>
+                      {status.card.last4 && (
+                        <span className="text-[9.5px] text-slate-400 shrink-0 tabular-nums">
+                          ••{status.card.last4}
+                        </span>
+                      )}
                     </div>
 
-                    {/* Compact Status Label */}
-                    <div className="text-right shrink-0">
+                    <div className="shrink-0">
                       {isOverdue ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-500 text-white whitespace-nowrap tabular-nums">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-rose-500 text-white whitespace-nowrap tabular-nums leading-none">
                           <ShieldAlert className="w-2.5 h-2.5 shrink-0" />
-                          เลย {Math.abs(status.daysRemaining)} วัน
+                          เลย {Math.abs(status.daysRemaining)} ว.
                         </span>
                       ) : isCritical ? (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 whitespace-nowrap tabular-nums">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 whitespace-nowrap tabular-nums leading-none">
                           <Clock className="w-2.5 h-2.5 shrink-0" />
-                          อีก {status.daysRemaining} วัน
+                          อีก {status.daysRemaining} ว.
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap tabular-nums">
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-medium bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap tabular-nums leading-none">
                           <Clock className="w-2.5 h-2.5 shrink-0" />
-                          อีก {status.daysRemaining} วัน
+                          อีก {status.daysRemaining} ว.
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-baseline justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[10px] text-slate-400">ยอดที่ต้องชำระ</p>
-                      <p className="text-sm font-bold text-white tracking-tight tabular-nums">
+                  {/* Row 2: Amount + Due Date + Cycle + Quick Pay Button */}
+                  <div className="flex items-center justify-between gap-1.5 min-w-0">
+                    <div className="flex items-baseline gap-1.5 min-w-0 flex-1 overflow-hidden">
+                      <span className="text-xs font-bold text-white tracking-tight tabular-nums whitespace-nowrap shrink-0">
                         {formatThaiCurrency(status.cycleAmount)}
-                      </p>
+                      </span>
+                      <span className="text-[9.5px] text-rose-300/90 truncate tabular-nums">
+                        กำหนด {formatThaiDate(status.nextDueDate)} · {formatThaiMonth(status.cycleMonth)}
+                      </span>
                     </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-[10px] text-slate-400">ครบกำหนดชำระ</p>
-                      <p className="text-[11px] font-semibold text-rose-300 tabular-nums">
-                        {formatThaiDate(status.nextDueDate)}
-                      </p>
-                    </div>
-                  </div>
 
-                  {/* Quick Mark as Paid Row */}
-                  <div className="mt-1.5 pt-1.5 border-t border-slate-800/40 flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-slate-400 truncate">
-                      รอบบิล: {formatThaiMonth(status.cycleMonth)}
-                    </span>
                     <button
                       type="button"
                       onClick={() => onMarkCardPaid(status.card.id, status.cycleMonth)}
-                      className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 transition flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />
                       <span>ชำระแล้ว</span>
                     </button>
                   </div>
@@ -209,87 +196,78 @@ export const DueAlertBanner: React.FC<DueAlertBannerProps> = ({
           </div>
         </div>
       ) : (
-        /* If all cards are in good standing, show compact positive status bar */
-        <div className="px-3 py-2.5 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-300">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
-              <CheckCircle2 className="w-4 h-4" />
+        /* Ultra-slim Good Standing Status Bar (~50% smaller height) */
+        <div className="px-2.5 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between gap-2 text-slate-300">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5" />
             </div>
-            <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-semibold text-white truncate">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[11px] sm:text-xs font-semibold text-white truncate">
                 สถานะการชำระปกติทุกบัตร
-              </p>
-              <p className="text-[11px] text-slate-400 truncate">
-                ไม่มีบัตรรอชำระด่วนภายใน 7 วันนี้ (บัตรทั้งหมดได้รับการดูแลตรงเวลา)
-              </p>
+              </span>
+              <span className="hidden sm:inline text-[10px] text-slate-400 truncate">
+                · ไม่มีบัตรรอชำระด่วนใน 7 วัน
+              </span>
             </div>
           </div>
           {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
             <button
               type="button"
               onClick={requestBrowserNotification}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1 transition whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <BellRing className="w-3 h-3 text-indigo-400 shrink-0" />
-              <span>เปิดเตือนบนเบราว์เซอร์</span>
+              <BellRing className="w-2.5 h-2.5 text-indigo-400 shrink-0" />
+              <span className="hidden sm:inline">เปิดเตือนบนเบราว์เซอร์</span>
+              <span className="sm:hidden">แจ้งเตือน</span>
             </button>
           )}
         </div>
       )}
 
-      {/* 3-Day Billing Cutoff Alerts Banner (Compact) */}
+      {/* 3-Day Billing Cutoff Alerts Banner (Ultra-Compact) */}
       {cutoffAlerts.length > 0 && (
-        <div className="relative overflow-hidden rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-950/70 via-slate-900 to-amber-950/40 p-3 sm:p-3.5 shadow-lg shadow-amber-950/20 backdrop-blur-sm">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-amber-500/20">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="p-1.5 rounded-lg bg-amber-400 text-slate-950 shrink-0">
-                <Bell className="w-4 h-4 fill-slate-950" />
+        <div className="relative overflow-hidden rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-950/70 via-slate-900 to-amber-950/40 px-2.5 py-2 sm:px-3 sm:py-2 shadow-md shadow-amber-950/20 backdrop-blur-sm">
+          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-500/20">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="p-1 rounded-md bg-amber-400 text-slate-950 shrink-0">
+                <Bell className="w-3.5 h-3.5 fill-slate-950" />
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight">
-                    แจ้งเตือนล่วงหน้าก่อนตัดรอบบิล ({cutoffAlerts.length} ใบ)
-                  </h3>
-                  <span className="text-[11px] font-medium text-amber-300">
-                    · ใกล้ตัดรอบ
-                  </span>
-                </div>
-                <p className="text-[11px] text-amber-200/85 truncate">
-                  รายการใช้จ่ายหลังวันตัดรอบจะถูกยกยอดไปรอบบิลถัดไป
-                </p>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h3 className="text-[11px] sm:text-xs font-bold text-white tracking-tight truncate">
+                  แจ้งเตือนก่อนตัดรอบบิล ({cutoffAlerts.length} ใบ)
+                </h3>
+                <span className="hidden md:inline text-[10px] text-amber-200/85 truncate">
+                  · ยอดหลังตัดรอบยกไปรอบถัดไป
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 mt-1.5 max-h-[104px] overflow-y-auto pr-0.5">
             {cutoffAlerts.map(({ card, alert }) => (
               <div
                 key={card.id}
-                className="p-2.5 rounded-lg bg-slate-900/90 border border-amber-500/30 flex items-center justify-between gap-2"
+                className="px-2 py-1.5 rounded-lg bg-slate-900/90 border border-amber-500/30 flex items-center justify-between gap-1.5 min-w-0"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-6 h-6 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30 flex items-center justify-center shrink-0">
-                    <CardIcon className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="w-4 h-4 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30 flex items-center justify-center shrink-0">
+                    <CardIcon className="w-2.5 h-2.5" />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="text-xs font-semibold text-white truncate">
+                    <h4 className="text-[11px] font-semibold text-white truncate leading-tight">
                       {card.name}
                     </h4>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {card.bank} · •••• {card.last4}
+                    <p className="text-[9.5px] text-slate-400 truncate tabular-nums">
+                      ตัดรอบวันที่ {card.billingCutoffDay} · ••{card.last4}
                     </p>
                   </div>
                 </div>
 
-                <div className="text-right shrink-0">
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-400 text-slate-950 whitespace-nowrap tabular-nums">
-                    <Bell className="w-2.5 h-2.5 fill-slate-950 shrink-0" />
-                    <span>{alert.daysUntilCutoff === 0 ? 'ตัดรอบวันนี้' : `อีก ${alert.daysUntilCutoff} วัน`}</span>
-                  </span>
-                  <p className="text-[10px] text-amber-300 font-medium mt-0.5 tabular-nums">
-                    ตัดรอบวันที่ {card.billingCutoffDay}
-                  </p>
-                </div>
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-amber-400 text-slate-950 whitespace-nowrap tabular-nums shrink-0 leading-none">
+                  <Bell className="w-2.5 h-2.5 fill-slate-950 shrink-0" />
+                  <span>{alert.daysUntilCutoff === 0 ? 'ตัดรอบวันนี้' : `อีก ${alert.daysUntilCutoff} ว.`}</span>
+                </span>
               </div>
             ))}
           </div>

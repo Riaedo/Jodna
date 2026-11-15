@@ -21,7 +21,9 @@ import {
   Clock,
   Check,
   Sparkles,
+  AlertCircle,
 } from 'lucide-react';
+import { FIRESTORE_LIMITS } from '../services/firestoreSanitizer';
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -58,9 +60,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [updateEntireSeries, setUpdateEntireSeries] = useState(false);
   const [note, setNote] = useState('');
   const [isPaid, setIsPaid] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     setTagFeedback(null);
+    setFormError(null);
     if (initialData) {
       setTitle(initialData.title);
       setAmount(initialData.amount.toString());
@@ -118,15 +122,58 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || numAmount <= 0 || !cardId) return;
+    setFormError(null);
 
-    const finalTags = normalizeUniqueTags(tags, undefined, 10);
+    const trimmedTitle = title.trim();
+    const trimmedNote = note.trim();
+
+    if (!trimmedTitle) {
+      setFormError('กรุณาระบุชื่อรายการใช้จ่าย');
+      return;
+    }
+    if (trimmedTitle.length > FIRESTORE_LIMITS.TX_TITLE_MAX_LEN) {
+      setFormError(
+        `ชื่อรายการใช้จ่ายยาวเกิน ${FIRESTORE_LIMITS.TX_TITLE_MAX_LEN} ตัวอักษร (ปัจจุบัน ${trimmedTitle.length} ตัวอักษร) กรุณาแก้ไขให้สั้นลง`
+      );
+      return;
+    }
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      setFormError('จำนวนเงินต้องเป็นตัวเลขที่มากกว่า 0 บาท');
+      return;
+    }
+    if (!cardId) {
+      setFormError('กรุณาเลือกบัตรเครดิต');
+      return;
+    }
+    if (trimmedNote.length > FIRESTORE_LIMITS.TX_NOTE_MAX_LEN) {
+      setFormError(
+        `หมายเหตุยาวเกิน ${FIRESTORE_LIMITS.TX_NOTE_MAX_LEN} ตัวอักษร (ปัจจุบัน ${trimmedNote.length} ตัวอักษร) กรุณาแก้ไขให้สั้นลง`
+      );
+      return;
+    }
+    if (
+      isInstallment &&
+      (!Number.isFinite(parsedTotal) ||
+        parsedTotal < FIRESTORE_LIMITS.TX_INSTALLMENTS_MIN ||
+        parsedTotal > FIRESTORE_LIMITS.TX_INSTALLMENTS_MAX)
+    ) {
+      setFormError(
+        `จำนวนงวดผ่อนชำระต้องอยู่ระหว่าง ${FIRESTORE_LIMITS.TX_INSTALLMENTS_MIN} ถึง ${FIRESTORE_LIMITS.TX_INSTALLMENTS_MAX} เดือน`
+      );
+      return;
+    }
+
+    const finalTags = normalizeUniqueTags(tags, undefined, Number.MAX_SAFE_INTEGER);
+    if (finalTags.length > FIRESTORE_LIMITS.TX_TAGS_MAX_COUNT) {
+      setFormError(`เลือกได้สูงสุด ${FIRESTORE_LIMITS.TX_TAGS_MAX_COUNT} แท็กต่อรายการ (ปัจจุบัน ${finalTags.length} แท็ก)`);
+      return;
+    }
 
     onSave(
       {
         id: initialData?.id,
         installmentGroupId: initialData?.installmentGroupId,
-        title: title.trim(),
+        title: trimmedTitle,
         amount: numAmount,
         cardId,
         category,
@@ -137,7 +184,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         totalInstallments: isInstallment ? effectiveTotal : undefined,
         currentInstallment: isInstallment ? effectiveCurrent : undefined,
         monthlyInstallmentAmount: isInstallment ? monthlyInstallment : undefined,
-        note: note.trim() || undefined,
+        note: trimmedNote || undefined,
         isPaid,
       },
       {
@@ -275,12 +322,28 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {formError && (
+            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           {/* Title with Frequently Used Items Selector from History ONLY */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-semibold text-slate-300">
                 ชื่อรายการ / ร้านค้า / วัตถุประสงค์ <span className="text-rose-400">*</span>
               </label>
+              <span
+                className={`text-[10px] font-mono ${
+                  title.trim().length > FIRESTORE_LIMITS.TX_TITLE_MAX_LEN
+                    ? 'text-rose-400 font-bold'
+                    : 'text-slate-500'
+                }`}
+              >
+                {title.trim().length}/{FIRESTORE_LIMITS.TX_TITLE_MAX_LEN}
+              </span>
             </div>
 
             <input
@@ -288,7 +351,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               required
               list="frequent-expense-history"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (formError) setFormError(null);
+              }}
               placeholder="เช่น 7-Eleven, Tops Market, เติมน้ำมัน, Shopee"
               className="w-full px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
             />
@@ -765,13 +831,27 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           {/* Note */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              หมายเหตุเพิ่มเติม (ถ้ามี)
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold text-slate-300">
+                หมายเหตุเพิ่มเติม (ถ้ามี)
+              </label>
+              <span
+                className={`text-[10px] font-mono ${
+                  note.trim().length > FIRESTORE_LIMITS.TX_NOTE_MAX_LEN
+                    ? 'text-rose-400 font-bold'
+                    : 'text-slate-500'
+                }`}
+              >
+                {note.trim().length}/{FIRESTORE_LIMITS.TX_NOTE_MAX_LEN}
+              </span>
+            </div>
             <input
               type="text"
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (formError) setFormError(null);
+              }}
               placeholder="เช่น มี cash back 1%, ใช้คะแนนแลกส่วนลด, สลิปเก็บในกระเป๋า"
               className="w-full px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
             />

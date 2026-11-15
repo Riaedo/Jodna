@@ -7,6 +7,11 @@ import {
   TransactionCategory,
   CardMonthlyBillingDetail,
 } from '../types';
+import {
+  generateSafeId,
+  deriveSafeAsciiId,
+  isValidFirestoreId,
+} from '../services/firestoreSanitizer';
 
 export const CATEGORY_INFO: Record<
   TransactionCategory,
@@ -910,11 +915,14 @@ export const generateInstallmentSeries = (
   baseTx: Omit<Transaction, 'id' | 'createdAt'> & { id?: string },
   generateRemaining: boolean = true
 ): Transaction[] => {
+  const safeBaseId =
+    baseTx.id && isValidFirestoreId(baseTx.id) ? baseTx.id : generateSafeId('tx');
+
   if (!baseTx.isInstallment || !baseTx.totalInstallments || !baseTx.monthlyInstallmentAmount) {
     return [
       {
         ...baseTx,
-        id: baseTx.id || 'tx-' + Date.now(),
+        id: safeBaseId,
         createdAt: new Date().toISOString(),
       } as Transaction,
     ];
@@ -922,14 +930,17 @@ export const generateInstallmentSeries = (
 
   const total = baseTx.totalInstallments;
   const current = baseTx.currentInstallment || 1;
-  const groupId = baseTx.installmentGroupId || 'inst-grp-' + Date.now();
+  const groupId =
+    baseTx.installmentGroupId && isValidFirestoreId(baseTx.installmentGroupId)
+      ? baseTx.installmentGroupId
+      : generateSafeId('inst-grp');
   const baseNote = baseTx.note ? baseTx.note.replace(/\s*\(งวดที่.*?\)/, '').trim() : '';
 
   if (!generateRemaining) {
     return [
       {
         ...baseTx,
-        id: baseTx.id || 'tx-' + Date.now(),
+        id: safeBaseId,
         installmentGroupId: groupId,
         createdAt: new Date().toISOString(),
       } as Transaction,
@@ -945,10 +956,17 @@ export const generateInstallmentSeries = (
     const noteText = baseNote
       ? `${baseNote} (งวดที่ ${instNum}/${total})`
       : `ผ่อนชำระงวดที่ ${instNum}/${total}`;
+    const candidateId = `tx-${groupId}-${instNum}`;
+    const safeItemId =
+      offset === 0 && baseTx.id && isValidFirestoreId(baseTx.id)
+        ? baseTx.id
+        : isValidFirestoreId(candidateId)
+        ? candidateId
+        : generateSafeId(`tx-inst-${instNum}`);
 
     series.push({
       ...baseTx,
-      id: offset === 0 && baseTx.id ? baseTx.id : `tx-${groupId}-${instNum}`,
+      id: safeItemId,
       currentInstallment: instNum,
       billingCycleMonth: targetCycle,
       date: targetDate,
@@ -977,8 +995,12 @@ export const autoPopulateMissingInstallments = (
   transactions.forEach((t) => {
     if (t.isInstallment && t.totalInstallments && t.totalInstallments > 1) {
       const key =
-        t.installmentGroupId ||
-        `plan-${t.cardId}-${t.title.replace(/\s+/g, '')}-${t.totalInstallments}`;
+        t.installmentGroupId && isValidFirestoreId(t.installmentGroupId)
+          ? t.installmentGroupId
+          : deriveSafeAsciiId(
+              'plan',
+              `${t.cardId}-${t.title.replace(/\s+/g, '')}-${t.totalInstallments}`
+            );
       const list = groupedPlans.get(key) || [];
       list.push(t);
       groupedPlans.set(key, list);
@@ -995,7 +1017,10 @@ export const autoPopulateMissingInstallments = (
     const monthlyAmt =
       refTx.monthlyInstallmentAmount ||
       Math.round((refTx.amount / total) * 100) / 100;
-    const groupId = refTx.installmentGroupId || key;
+    const groupId =
+      refTx.installmentGroupId && isValidFirestoreId(refTx.installmentGroupId)
+        ? refTx.installmentGroupId
+        : key;
     const baseNote = refTx.note ? refTx.note.replace(/\s*\(งวดที่.*?\)/, '').trim() : '';
 
     for (let inst = 1; inst <= total; inst++) {
@@ -1003,9 +1028,13 @@ export const autoPopulateMissingInstallments = (
         const offset = inst - (refTx.currentInstallment || 1);
         const targetCycle = getNextBillingMonth(refTx.billingCycleMonth, offset);
         const targetDate = getInstallmentDate(refTx.date, offset);
+        const rawItemId = `tx-${groupId}-${inst}`;
+        const safeItemId = isValidFirestoreId(rawItemId)
+          ? rawItemId
+          : deriveSafeAsciiId('tx', `${groupId}-${inst}`, String(inst));
 
         const newInstTx: Transaction = {
-          id: `tx-${groupId}-${inst}`,
+          id: safeItemId,
           cardId: refTx.cardId,
           date: targetDate,
           title: refTx.title,

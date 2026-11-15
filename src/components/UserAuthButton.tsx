@@ -15,6 +15,7 @@ import {
   Smartphone,
   Monitor,
   X,
+  Clock,
 } from 'lucide-react';
 
 export const UserAuthButton: React.FC = () => {
@@ -22,8 +23,11 @@ export const UserAuthButton: React.FC = () => {
     user,
     loading,
     syncStatus,
+    syncErrorDetail,
+    pendingSyncCount,
     authError,
     clearAuthError,
+    triggerRetrySync,
     signInWithGoogle,
     signInWithGoogleRedirect,
     signInWithGooglePopup,
@@ -213,6 +217,11 @@ export const UserAuthButton: React.FC = () => {
                   <RefreshCw className="w-2.5 h-2.5 animate-spin" />
                   <span>กำลังซิงก์</span>
                 </span>
+              ) : syncStatus === 'pending' ? (
+                <span className="text-[9px] text-amber-400 font-semibold flex items-center gap-0.5 mt-0.5">
+                  <Clock className="w-2.5 h-2.5" />
+                  <span>รอซิงก์{pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}</span>
+                </span>
               ) : syncStatus === 'error' ? (
                 <span className="text-[9px] text-rose-400 font-semibold flex items-center gap-0.5 mt-0.5">
                   <AlertCircle className="w-2.5 h-2.5" />
@@ -273,6 +282,12 @@ export const UserAuthButton: React.FC = () => {
                       กำลังบันทึก...
                     </span>
                   )}
+                  {syncStatus === 'pending' && (
+                    <span className="text-[10px] font-bold text-amber-400 flex items-center gap-1 bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-700/60">
+                      <Clock className="w-3 h-3" />
+                      รอซิงก์{pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}
+                    </span>
+                  )}
                   {syncStatus === 'offline' && (
                     <span className="text-[10px] font-bold text-amber-400 flex items-center gap-1 bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-700/60">
                       <CloudOff className="w-3 h-3" />
@@ -292,6 +307,34 @@ export const UserAuthButton: React.FC = () => {
                     </span>
                   )}
                 </div>
+
+                {syncStatus === 'error' && (
+                  <div className="mt-2 p-2 rounded-xl bg-rose-950/40 border border-rose-500/35 space-y-1.5">
+                    <p className="text-[10px] text-rose-200 leading-snug break-words">
+                      {syncErrorDetail || 'ไม่สามารถซิงก์ข้อมูลบางรายการกับ Firebase ได้'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => triggerRetrySync()}
+                      className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>ลองซิงก์ใหม่ตอนนี้</span>
+                    </button>
+                  </div>
+                )}
+
+                {syncStatus === 'pending' && pendingSyncCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => triggerRetrySync()}
+                    className="w-full mt-2 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition-colors cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    <span>ซิงก์ข้อมูลที่ค้างอยู่ ({pendingSyncCount})</span>
+                  </button>
+                )}
+
                 <p className="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
                   ข้อมูลบัตรเครดิต รายการใช้จ่าย และการตั้งค่าถูกเข้ารหัสและบันทึกลง Google Firebase อย่างปลอดภัย
                 </p>

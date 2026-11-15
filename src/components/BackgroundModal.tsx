@@ -17,6 +17,11 @@ import {
   Layers,
 } from 'lucide-react';
 import { compressBackgroundImage } from '../utils/imageCompressor';
+import {
+  bgOpacityToPercent,
+  normalizeBgOpacity,
+  normalizeBgBlur,
+} from '../services/firestoreSanitizer';
 
 export interface BackgroundPosition {
   x: number; // percentage (0 to 100) or offset in px
@@ -51,8 +56,8 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({
   onSaveBackground,
 }) => {
   const [selectedBg, setSelectedBg] = useState<string | null>(currentBgImage);
-  const [opacity, setOpacity] = useState<number>(currentOpacity);
-  const [blur, setBlur] = useState<number>(currentBlur);
+  const [opacity, setOpacity] = useState<number>(() => bgOpacityToPercent(currentOpacity, 70));
+  const [blur, setBlur] = useState<number>(() => normalizeBgBlur(currentBlur, 4));
   const [isUploading, setIsUploading] = useState(false);
   const [isProcessingSave, setIsProcessingSave] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -77,8 +82,8 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setSelectedBg(currentBgImage);
-      setOpacity(currentOpacity);
-      setBlur(currentBlur);
+      setOpacity(bgOpacityToPercent(currentOpacity, 70));
+      setBlur(normalizeBgBlur(currentBlur, 4));
       setZoom(currentPosition?.zoom || 1.0);
       setPanOffset({ x: 0, y: 0 });
       setErrorMsg(null);
@@ -168,8 +173,11 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({
 
   // Render and crop the framed image via offscreen canvas
   const handleApply = async () => {
+    const normalizedOpacity = normalizeBgOpacity(opacity / 100, 0.7);
+    const normalizedBlur = normalizeBgBlur(blur, 4);
+
     if (!selectedBg) {
-      onSaveBackground(null, opacity, blur, null);
+      onSaveBackground(null, normalizedOpacity, normalizedBlur, null);
       onClose();
       return;
     }
@@ -230,10 +238,10 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({
         const rawFramedUrl = canvas.toDataURL('image/jpeg', 0.85);
         const finalCompressed = await compressBackgroundImage(rawFramedUrl);
 
-        // Save framed result (guaranteed <= 500KB)
-        onSaveBackground(finalCompressed.dataUrl, opacity, blur, positionData);
+        // Save framed result (guaranteed <= 500KB) and normalized 0-1 opacity
+        onSaveBackground(finalCompressed.dataUrl, normalizedOpacity, normalizedBlur, positionData);
       } else {
-        onSaveBackground(selectedBg, opacity, blur, positionData);
+        onSaveBackground(selectedBg, normalizedOpacity, normalizedBlur, positionData);
       }
     } catch {
       // Fallback: If canvas tainted by CORS on external URL, save with CSS position
@@ -244,7 +252,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({
       const posX = Math.round(50 + (panOffset.x / maxPanRangeX) * 50);
       const posY = Math.round(50 + (panOffset.y / maxPanRangeY) * 50);
 
-      onSaveBackground(selectedBg, opacity, blur, {
+      onSaveBackground(selectedBg, normalizedOpacity, normalizedBlur, {
         x: Math.min(100, Math.max(0, posX)),
         y: Math.min(100, Math.max(0, posY)),
         zoom,
@@ -261,7 +269,7 @@ export const BackgroundModal: React.FC<BackgroundModalProps> = ({
     setBlur(4);
     setZoom(1.0);
     setPanOffset({ x: 0, y: 0 });
-    onSaveBackground(null, 65, 4, null);
+    onSaveBackground(null, 0.65, 4, null);
     onClose();
   };
 

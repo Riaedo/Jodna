@@ -21,7 +21,7 @@ import {
   testConnection,
 } from '../services/firebase';
 
-export type SyncStatus = 'synced' | 'saving' | 'offline' | 'error' | 'local';
+export type SyncStatus = 'synced' | 'saving' | 'pending' | 'offline' | 'error' | 'local';
 
 export interface AuthErrorInfo {
   code: string;
@@ -35,8 +35,14 @@ export interface AuthContextType {
   user: User | null;
   loading: boolean;
   syncStatus: SyncStatus;
+  syncErrorDetail: string | null;
+  pendingSyncCount: number;
   authError: AuthErrorInfo | null;
   setSyncStatus: (status: SyncStatus) => void;
+  setSyncErrorDetail: (detail: string | null) => void;
+  setPendingSyncCount: (count: number) => void;
+  registerRetrySync: (handler: (() => void) | null) => void;
+  triggerRetrySync: () => void;
   clearAuthError: () => void;
   signInWithGoogle: (method?: 'auto' | 'popup' | 'redirect') => Promise<void>;
   signInWithGoogleRedirect: () => Promise<void>;
@@ -48,8 +54,14 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   syncStatus: 'local',
+  syncErrorDetail: null,
+  pendingSyncCount: 0,
   authError: null,
   setSyncStatus: () => {},
+  setSyncErrorDetail: () => {},
+  setPendingSyncCount: () => {},
+  registerRetrySync: () => {},
+  triggerRetrySync: () => {},
   clearAuthError: () => {},
   signInWithGoogle: async () => {},
   signInWithGoogleRedirect: async () => {},
@@ -106,10 +118,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
+  const [syncErrorDetail, setSyncErrorDetail] = useState<string | null>(null);
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
   const [authError, setAuthError] = useState<AuthErrorInfo | null>(null);
 
   // Concurrency mutex to prevent duplicate rapid sign-in clicks / race conditions
   const isLoginInProgressRef = useRef<boolean>(false);
+  const retrySyncHandlerRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -220,6 +235,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearRedirectLoginFlag();
         isLoginInProgressRef.current = false;
         setAuthError(null);
+        setSyncErrorDetail(null);
         logAuthDiagnostic('User UID Confirmed', {
           uid: currentUser.uid,
           email: maskEmail(currentUser.email),
@@ -227,6 +243,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.log('[CardPulse System Diagnostics]', getSystemDiagnosticSummary(currentUser));
         testConnection();
       } else {
+        setSyncErrorDetail(null);
+        setPendingSyncCount(0);
         setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'local');
       }
 
@@ -245,6 +263,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearAuthError = useCallback(() => {
     setAuthError(null);
+    if (!auth.currentUser) {
+      setSyncErrorDetail(null);
+      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'local');
+    }
+  }, []);
+
+  const registerRetrySync = useCallback((handler: (() => void) | null) => {
+    retrySyncHandlerRef.current = handler;
+  }, []);
+
+  const triggerRetrySync = useCallback(() => {
+    if (retrySyncHandlerRef.current) {
+      retrySyncHandlerRef.current();
+    }
   }, []);
 
   const assertSupportedBrowser = useCallback(() => {
@@ -293,7 +325,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         message: error?.message,
       });
       console.error('signInWithRedirect failed:', error);
-      setAuthError(parseAuthError(error));
+      const parsed = parseAuthError(error);
+      setAuthError(parsed);
+      setSyncErrorDetail(parsed.message);
       setSyncStatus('error');
       throw error;
     } finally {
@@ -331,8 +365,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       console.error('signInWithPopup failed:', error);
       const parsed = parseAuthError(error);
+      const isUserCancel =
+        error?.code === 'auth/popup-closed-by-user' ||
+        error?.code === 'auth/cancelled-popup-request';
       setAuthError(parsed);
-      setSyncStatus('error');
+      if (isUserCancel && !auth.currentUser) {
+        setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'local');
+      } else {
+        setSyncErrorDetail(parsed.message);
+        setSyncStatus('error');
+      }
       throw error;
     } finally {
       isLoginInProgressRef.current = false;
@@ -397,7 +439,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await signOut(auth);
       setUser(null);
       setAuthError(null);
-      setSyncStatus('local');
+      setSyncErrorDetail(null);
+      setPendingSyncCount(0);
+      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'local');
     } catch (error) {
       console.error('Sign out failed:', error);
       throw error;
@@ -410,8 +454,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         syncStatus,
+        syncErrorDetail,
+        pendingSyncCount,
         authError,
         setSyncStatus,
+        setSyncErrorDetail,
+        setPendingSyncCount,
+        registerRetrySync,
+        triggerRetrySync,
         clearAuthError,
         signInWithGoogle,
         signInWithGoogleRedirect,

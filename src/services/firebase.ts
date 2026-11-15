@@ -27,6 +27,15 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { CreditCard, Transaction } from '../types';
+import {
+  PayloadValidationError,
+  sanitizeUserProfilePayload,
+  sanitizeCreditCardPayload,
+  sanitizeTransactionPayload,
+  normalizeBgOpacity,
+  normalizeBgBlur,
+  isValidFirestoreId,
+} from './firestoreSanitizer';
 
 // Resolve configuration: Merge import.meta.env (Vercel / Production env vars) with fallback to firebase-applet-config.json
 const rawConfig = (typeof firebaseConfig !== 'undefined' ? firebaseConfig : {}) as Record<string, any>;
@@ -123,11 +132,11 @@ export interface FirestoreErrorInfo {
   };
 }
 
-export function handleFirestoreError(
+export function buildAndLogFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null
-): never {
+): FirestoreErrorInfo & { code: string } {
   const errCode = (error as any)?.code || 'unknown';
   const errMsg = error instanceof Error ? error.message : String(error);
   const errInfo: FirestoreErrorInfo = {
@@ -148,7 +157,19 @@ export function handleFirestoreError(
     },
   };
   console.error(`Firestore Error [${errCode}]: `, JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  return { ...errInfo, code: errCode };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo = buildAndLogFirestoreError(error, operationType, path);
+  const thrown = new Error(JSON.stringify(errInfo));
+  (thrown as any).code = errInfo.code;
+  (thrown as any).firestoreErrorInfo = errInfo;
+  throw thrown;
 }
 
 export interface SystemDiagnosticSummary {
@@ -431,7 +452,8 @@ export interface UserPreferencesPayload {
 
 export const subscribeUserProfile = (
   userId: string,
-  callback: (data: UserPreferencesPayload | null) => void
+  callback: (data: UserPreferencesPayload | null) => void,
+  onError?: (errInfo: FirestoreErrorInfo & { code: string }, rawError: unknown) => void
 ) => {
   const path = `users/${userId}`;
   return onSnapshot(
@@ -444,9 +466,70 @@ export const subscribeUserProfile = (
       }
     },
     (error) => {
-      handleFirestoreError(error, OperationType.GET, path);
+      const errInfo = buildAndLogFirestoreError(error, OperationType.GET, path);
+      if (onError) {
+        onError(errInfo, error);
+      }
     }
   );
+};
+
+export const migrateLegacyProfileFieldsIfNeeded = async (
+  userId: string,
+  rawProfile: Partial<UserPreferencesPayload> | null | undefined
+): Promise<{ migrated: boolean; repairedFields: string[] }> => {
+  if (!rawProfile || typeof rawProfile !== 'object') {
+    return { migrated: false, repairedFields: [] };
+  }
+  const path = `users/${userId}`;
+  const patch: Record<string, any> = {};
+  const repairedFields: string[] = [];
+
+  if (!rawProfile.userId || rawProfile.userId !== userId) {
+    patch.userId = userId;
+    repairedFields.push('userId');
+  }
+
+  if (typeof rawProfile.bgOpacity === 'number' && (rawProfile.bgOpacity > 1 || rawProfile.bgOpacity < 0)) {
+    patch.bgOpacity = normalizeBgOpacity(rawProfile.bgOpacity, 0.7);
+    repairedFields.push(`bgOpacity (${rawProfile.bgOpacity} -> ${patch.bgOpacity})`);
+  }
+
+  if (typeof rawProfile.bgBlur === 'number' && (rawProfile.bgBlur > 50 || rawProfile.bgBlur < 0)) {
+    patch.bgBlur = normalizeBgBlur(rawProfile.bgBlur, 4);
+    repairedFields.push(`bgBlur (${rawProfile.bgBlur} -> ${patch.bgBlur})`);
+  }
+
+  if (rawProfile.brandLogo === '') {
+    patch.brandLogo = null;
+    repairedFields.push('brandLogo (empty -> null)');
+  }
+
+  if (rawProfile.bgImage === '') {
+    patch.bgImage = null;
+    repairedFields.push('bgImage (empty -> null)');
+  }
+
+  if (repairedFields.length === 0) {
+    return { migrated: false, repairedFields: [] };
+  }
+
+  try {
+    const docRef = doc(db, 'users', userId);
+    await setDoc(
+      docRef,
+      {
+        userId,
+        ...patch,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    console.info(`[Firestore Migration] Migrated legacy profile fields for ${userId}:`, repairedFields);
+    return { migrated: true, repairedFields };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
 };
 
 export const saveUserProfileToFirestore = async (
@@ -454,24 +537,44 @@ export const saveUserProfileToFirestore = async (
   data: Partial<UserPreferencesPayload>
 ) => {
   const path = `users/${userId}`;
+  const { payload: sanitized } = sanitizeUserProfilePayload(userId, data);
+
   try {
     const docRef = doc(db, 'users', userId);
-    const sanitized: Record<string, any> = {
-      userId,
-      updatedAt: serverTimestamp(),
-    };
-    if (data.brandName !== undefined) sanitized.brandName = data.brandName;
-    if (data.brandLogo !== undefined) sanitized.brandLogo = data.brandLogo;
-    if (data.brandTagline !== undefined) sanitized.brandTagline = data.brandTagline;
-    if (data.bgImage !== undefined) sanitized.bgImage = data.bgImage;
-    if (data.bgOpacity !== undefined) sanitized.bgOpacity = data.bgOpacity;
-    if (data.bgBlur !== undefined) sanitized.bgBlur = data.bgBlur;
-    if (data.bgPosition !== undefined) sanitized.bgPosition = data.bgPosition;
-    if (data.isMigrated !== undefined) sanitized.isMigrated = data.isMigrated;
-    if (data.migrationVersion !== undefined) sanitized.migrationVersion = data.migrationVersion;
+    await runTransaction(db, async (txn) => {
+      const existingSnap = await txn.get(docRef);
+      const writePayload: Record<string, any> = {
+        ...sanitized,
+        userId,
+        updatedAt: serverTimestamp(),
+      };
 
-    await setDoc(docRef, sanitized, { merge: true });
+      if (!existingSnap.exists()) {
+        writePayload.createdAt = serverTimestamp();
+      } else {
+        const existingData = existingSnap.data();
+        if (
+          writePayload.bgOpacity === undefined &&
+          typeof existingData?.bgOpacity === 'number' &&
+          (existingData.bgOpacity > 1 || existingData.bgOpacity < 0)
+        ) {
+          writePayload.bgOpacity = normalizeBgOpacity(existingData.bgOpacity, 0.7);
+        }
+        if (
+          writePayload.bgBlur === undefined &&
+          typeof existingData?.bgBlur === 'number' &&
+          (existingData.bgBlur > 50 || existingData.bgBlur < 0)
+        ) {
+          writePayload.bgBlur = normalizeBgBlur(existingData.bgBlur, 4);
+        }
+      }
+
+      txn.set(docRef, writePayload, { merge: true });
+    });
   } catch (error) {
+    if (error instanceof PayloadValidationError) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 };
@@ -479,7 +582,8 @@ export const saveUserProfileToFirestore = async (
 // 6. Credit Cards Synchronization with Order and Optimistic Concurrency
 export const subscribeUserCards = (
   userId: string,
-  callback: (cards: CreditCard[]) => void
+  callback: (cards: CreditCard[]) => void,
+  onError?: (errInfo: FirestoreErrorInfo & { code: string }, rawError: unknown) => void
 ) => {
   const path = `users/${userId}/cards`;
   return onSnapshot(
@@ -514,7 +618,10 @@ export const subscribeUserCards = (
       callback(cards);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, path);
+      const errInfo = buildAndLogFirestoreError(error, OperationType.LIST, path);
+      if (onError) {
+        onError(errInfo, error);
+      }
     }
   );
 };
@@ -525,6 +632,8 @@ export const saveUserCardToFirestore = async (
   expectedVersion?: number
 ): Promise<{ success: boolean; version: number }> => {
   const path = `users/${userId}/cards/${card.id}`;
+  const { payload: sanitizedCard } = sanitizeCreditCardPayload(userId, card);
+
   try {
     const docRef = doc(db, 'users', userId, 'cards', card.id);
     let newVersion = 1;
@@ -547,22 +656,10 @@ export const saveUserCardToFirestore = async (
       }
 
       const payload: Record<string, any> = {
-        id: card.id,
-        userId,
-        name: card.name,
-        bank: card.bank,
-        last4: card.last4 || '',
-        creditLimit: card.creditLimit || 0,
-        billingCutoffDay: Number(card.billingCutoffDay),
-        paymentDueDay: Number(card.paymentDueDay),
-        colorGradient: card.colorGradient || '',
-        accentColor: card.accentColor || '',
-        status: card.status || 'active',
-        orderIndex: card.orderIndex !== undefined ? Number(card.orderIndex) : 0,
+        ...sanitizedCard,
         version: newVersion,
         updatedAt: serverTimestamp(),
       };
-      if (card.cardType) payload.cardType = card.cardType;
       if (!existingSnap.exists()) {
         payload.createdAt = serverTimestamp();
       }
@@ -572,7 +669,7 @@ export const saveUserCardToFirestore = async (
 
     return { success: true, version: newVersion };
   } catch (error: any) {
-    if (error?.code === 'DATA_CONFLICT') {
+    if (error?.code === 'DATA_CONFLICT' || error instanceof PayloadValidationError) {
       throw error;
     }
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -584,23 +681,41 @@ export const saveCardOrderToFirestore = async (
   cards: CreditCard[]
 ) => {
   const path = `users/${userId}/cards`;
+  const sanitizedCards = cards.map((card, index) =>
+    sanitizeCreditCardPayload(userId, { ...card, orderIndex: index }).payload
+  );
+
   try {
     const batch = writeBatch(db);
-    cards.forEach((card, index) => {
-      const cardRef = doc(db, 'users', userId, 'cards', card.id);
-      batch.update(cardRef, {
-        orderIndex: index,
-        updatedAt: serverTimestamp(),
-      });
+    sanitizedCards.forEach((sanitizedCard) => {
+      const cardRef = doc(db, 'users', userId, 'cards', sanitizedCard.id);
+      batch.set(
+        cardRef,
+        {
+          ...sanitizedCard,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
     });
     await batch.commit();
   } catch (error) {
+    if (error instanceof PayloadValidationError) {
+      throw error;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 };
 
 export const deleteUserCardFromFirestore = async (userId: string, cardId: string) => {
   const path = `users/${userId}/cards/${cardId}`;
+  if (!isValidFirestoreId(userId) || !isValidFirestoreId(cardId)) {
+    throw new PayloadValidationError('รหัสบัตรเครดิตหรือ UID ไม่ถูกต้องสำหรับการลบ', {
+      entityType: 'card',
+      field: 'id',
+      path,
+    });
+  }
   try {
     await deleteDoc(doc(db, 'users', userId, 'cards', cardId));
   } catch (error) {
@@ -611,7 +726,8 @@ export const deleteUserCardFromFirestore = async (userId: string, cardId: string
 // 7. Transactions Synchronization with Optimistic Concurrency
 export const subscribeUserTransactions = (
   userId: string,
-  callback: (transactions: Transaction[]) => void
+  callback: (transactions: Transaction[]) => void,
+  onError?: (errInfo: FirestoreErrorInfo & { code: string }, rawError: unknown) => void
 ) => {
   const path = `users/${userId}/transactions`;
   return onSnapshot(
@@ -647,7 +763,10 @@ export const subscribeUserTransactions = (
       callback(txs);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, path);
+      const errInfo = buildAndLogFirestoreError(error, OperationType.LIST, path);
+      if (onError) {
+        onError(errInfo, error);
+      }
     }
   );
 };
@@ -658,13 +777,18 @@ export const saveUserTransactionToFirestore = async (
   expectedVersion?: number
 ): Promise<{ success: boolean; version: number }> => {
   const path = `users/${userId}/transactions/${tx.id}`;
+  // Pre-validate user input strictly before starting network transaction
+  sanitizeTransactionPayload(userId, tx, tx.id);
+
   try {
     const docRef = doc(db, 'users', userId, 'transactions', tx.id);
     let newVersion = 1;
 
     await runTransaction(db, async (txn) => {
       const existingSnap = await txn.get(docRef);
-      if (existingSnap.exists()) {
+      const isExistingDoc = existingSnap.exists();
+
+      if (isExistingDoc) {
         const existingData = existingSnap.data();
         const currentVer = typeof existingData.version === 'number' ? existingData.version : 1;
         // Optimistic concurrency check
@@ -679,29 +803,14 @@ export const saveUserTransactionToFirestore = async (
         newVersion = 1;
       }
 
+      const { payload: sanitizedTx } = sanitizeTransactionPayload(userId, tx, tx.id, { isExistingDoc });
       const payload: Record<string, any> = {
-        id: tx.id,
-        userId,
-        cardId: tx.cardId,
-        date: tx.date,
-        title: tx.title,
-        category: tx.category,
-        amount: Number(tx.amount),
-        billingCycleMonth: tx.billingCycleMonth,
-        isPaid: !!tx.isPaid,
+        ...sanitizedTx,
         version: newVersion,
         updatedAt: serverTimestamp(),
       };
 
-      if (tx.isInstallment !== undefined) payload.isInstallment = tx.isInstallment;
-      if (tx.totalInstallments !== undefined) payload.totalInstallments = Number(tx.totalInstallments);
-      if (tx.currentInstallment !== undefined) payload.currentInstallment = Number(tx.currentInstallment);
-      if (tx.monthlyInstallmentAmount !== undefined) payload.monthlyInstallmentAmount = Number(tx.monthlyInstallmentAmount);
-      if (tx.installmentGroupId) payload.installmentGroupId = tx.installmentGroupId;
-      if (tx.note) payload.note = tx.note;
-      if (tx.tags && Array.isArray(tx.tags)) payload.tags = tx.tags.slice(0, 10);
-      if (tx.paidDate) payload.paidDate = tx.paidDate;
-      if (!existingSnap.exists()) {
+      if (!isExistingDoc) {
         payload.createdAt = serverTimestamp();
       }
 
@@ -710,7 +819,7 @@ export const saveUserTransactionToFirestore = async (
 
     return { success: true, version: newVersion };
   } catch (error: any) {
-    if (error?.code === 'DATA_CONFLICT') {
+    if (error?.code === 'DATA_CONFLICT' || error instanceof PayloadValidationError) {
       throw error;
     }
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -731,10 +840,15 @@ export const saveBatchTransactionsToFirestore = async (
     throw new Error(`Unauthorized: UID mismatch (expected ${auth.currentUser.uid}, got ${userId})`);
   }
 
+  // 2. Pre-validate every payload before transaction
+  transactions.forEach((tx) => {
+    sanitizeTransactionPayload(userId, tx, tx.id);
+  });
+
   const path = `users/${userId}/transactions`;
 
   try {
-    // 2. Execute under Firestore runTransaction to ensure atomic OCC version check and commit
+    // 3. Execute under Firestore runTransaction to ensure atomic OCC version check and commit
     await runTransaction(db, async (txn) => {
       // Step A: Read Phase - Read all documents and verify optimistic concurrency versions
       const planOperations: {
@@ -777,27 +891,14 @@ export const saveBatchTransactionsToFirestore = async (
 
       // Step B: Write Phase - All OCC checks succeeded; write all items atomically!
       for (const { docRef, tx, newVersion, existingData } of planOperations) {
+        const { payload: sanitizedTx } = sanitizeTransactionPayload(userId, tx, tx.id, {
+          isExistingDoc: Boolean(existingData),
+        });
         const payload: Record<string, any> = {
-          id: tx.id,
-          userId,
-          cardId: tx.cardId,
-          date: tx.date,
-          title: tx.title,
-          category: tx.category,
-          amount: Number(tx.amount),
-          billingCycleMonth: tx.billingCycleMonth,
-          isPaid: !!tx.isPaid,
+          ...sanitizedTx,
           version: newVersion,
           updatedAt: serverTimestamp(),
         };
-        if (tx.isInstallment !== undefined) payload.isInstallment = tx.isInstallment;
-        if (tx.totalInstallments !== undefined) payload.totalInstallments = Number(tx.totalInstallments);
-        if (tx.currentInstallment !== undefined) payload.currentInstallment = Number(tx.currentInstallment);
-        if (tx.monthlyInstallmentAmount !== undefined) payload.monthlyInstallmentAmount = Number(tx.monthlyInstallmentAmount);
-        if (tx.installmentGroupId) payload.installmentGroupId = tx.installmentGroupId;
-        if (tx.note) payload.note = tx.note;
-        if (tx.tags && Array.isArray(tx.tags)) payload.tags = tx.tags.slice(0, 10);
-        if (tx.paidDate) payload.paidDate = tx.paidDate;
         if (!existingData) {
           payload.createdAt = serverTimestamp();
         }
@@ -808,7 +909,7 @@ export const saveBatchTransactionsToFirestore = async (
 
     return { success: true, updatedCount: transactions.length };
   } catch (error: any) {
-    if (error?.code === 'DATA_CONFLICT') {
+    if (error?.code === 'DATA_CONFLICT' || error instanceof PayloadValidationError) {
       throw error;
     }
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -820,6 +921,13 @@ export const deleteUserTransactionFromFirestore = async (
   transactionId: string
 ) => {
   const path = `users/${userId}/transactions/${transactionId}`;
+  if (!isValidFirestoreId(userId) || !isValidFirestoreId(transactionId)) {
+    throw new PayloadValidationError('รหัสรายการหรือ UID ไม่ถูกต้องสำหรับการลบ', {
+      entityType: 'transaction',
+      field: 'id',
+      path,
+    });
+  }
   try {
     await deleteDoc(doc(db, 'users', userId, 'transactions', transactionId));
   } catch (error) {
@@ -852,18 +960,32 @@ export const checkAndMigrateUserData = async (
     getDocs(txsCol),
   ]);
 
-  const isCloudMigrated = userSnap.exists() && userSnap.data()?.isMigrated === true;
+  const existingProfileData = userSnap.exists() ? (userSnap.data() as Record<string, any>) : null;
+  const isCloudMigrated = Boolean(existingProfileData?.isMigrated === true);
   const hasCloudCards = !cardsSnap.empty;
   const hasCloudTxs = !txsSnap.empty;
 
   // If Cloud is already migrated or already has data, Cloud is authoritative
   if (isCloudMigrated || hasCloudCards || hasCloudTxs) {
     if (!isCloudMigrated) {
-      await setDoc(
-        userRef,
-        { userId, isMigrated: true, migrationVersion: 1, migratedAt: serverTimestamp() },
-        { merge: true }
-      );
+      const legacyFix: Record<string, any> = {
+        userId,
+        isMigrated: true,
+        migrationVersion: 1,
+        migratedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (!existingProfileData) {
+        legacyFix.createdAt = serverTimestamp();
+      } else if (
+        typeof existingProfileData.bgOpacity === 'number' &&
+        (existingProfileData.bgOpacity > 1 || existingProfileData.bgOpacity < 0)
+      ) {
+        legacyFix.bgOpacity = normalizeBgOpacity(existingProfileData.bgOpacity, 0.7);
+      }
+      await setDoc(userRef, legacyFix, { merge: true });
+    } else if (existingProfileData) {
+      await migrateLegacyProfileFieldsIfNeeded(userId, existingProfileData);
     }
     return {
       status: 'already_migrated',
@@ -872,25 +994,32 @@ export const checkAndMigrateUserData = async (
     };
   }
 
+  const { payload: sanitizedPrefs } = sanitizeUserProfilePayload(
+    userId,
+    {
+      brandName: localPreferences.brandName || 'CardPulse',
+      brandLogo: localPreferences.brandLogo || null,
+      brandTagline: localPreferences.brandTagline || 'ระบบติดตามและจัดการค่าบัตรเครดิต',
+      bgImage: localPreferences.bgImage || null,
+      bgOpacity: localPreferences.bgOpacity !== undefined ? localPreferences.bgOpacity : 0.7,
+      bgBlur: localPreferences.bgBlur !== undefined ? localPreferences.bgBlur : 4,
+      bgPosition: localPreferences.bgPosition || null,
+    },
+    { isCreate: true }
+  );
+
   // 2. Cloud is empty and not migrated yet
   if (hasRealLocalData && localCards.length > 0) {
     // Write cards batch
     const cardBatch = writeBatch(db);
     localCards.forEach((c, idx) => {
       const cRef = doc(db, 'users', userId, 'cards', c.id);
-      cardBatch.set(cRef, {
-        id: c.id,
-        userId,
-        name: c.name,
-        bank: c.bank,
-        last4: c.last4 || '',
-        creditLimit: c.creditLimit || 0,
-        billingCutoffDay: Number(c.billingCutoffDay),
-        paymentDueDay: Number(c.paymentDueDay),
-        colorGradient: c.colorGradient || '',
-        accentColor: c.accentColor || '',
-        status: c.status || 'active',
+      const { payload: sanitizedCard } = sanitizeCreditCardPayload(userId, {
+        ...c,
         orderIndex: c.orderIndex !== undefined ? c.orderIndex : idx,
+      });
+      cardBatch.set(cRef, {
+        ...sanitizedCard,
         version: 1,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -905,30 +1034,17 @@ export const checkAndMigrateUserData = async (
       const txBatch = writeBatch(db);
       chunk.forEach((t) => {
         const tRef = doc(db, 'users', userId, 'transactions', t.id);
-        const payload: Record<string, any> = {
-          id: t.id,
-          userId,
-          cardId: t.cardId,
-          date: t.date,
-          title: t.title,
-          category: t.category,
-          amount: Number(t.amount),
-          billingCycleMonth: t.billingCycleMonth,
-          isPaid: !!t.isPaid,
-          version: 1,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
-        if (t.isInstallment !== undefined) payload.isInstallment = t.isInstallment;
-        if (t.totalInstallments !== undefined) payload.totalInstallments = Number(t.totalInstallments);
-        if (t.currentInstallment !== undefined) payload.currentInstallment = Number(t.currentInstallment);
-        if (t.monthlyInstallmentAmount !== undefined) payload.monthlyInstallmentAmount = Number(t.monthlyInstallmentAmount);
-        if (t.installmentGroupId) payload.installmentGroupId = t.installmentGroupId;
-        if (t.note) payload.note = t.note;
-        if (t.tags && Array.isArray(t.tags)) payload.tags = t.tags.slice(0, 10);
-        if (t.paidDate) payload.paidDate = t.paidDate;
-
-        txBatch.set(tRef, payload, { merge: true });
+        const { payload: sanitizedTx } = sanitizeTransactionPayload(userId, t, t.id);
+        txBatch.set(
+          tRef,
+          {
+            ...sanitizedTx,
+            version: 1,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
       });
       await txBatch.commit();
     }
@@ -937,19 +1053,13 @@ export const checkAndMigrateUserData = async (
     await setDoc(
       userRef,
       {
+        ...sanitizedPrefs,
         userId,
         isMigrated: true,
         migrationVersion: 1,
         migratedAt: serverTimestamp(),
-        brandName: localPreferences.brandName || 'CardPulse',
-        brandLogo: localPreferences.brandLogo || null,
-        brandTagline: localPreferences.brandTagline || 'ระบบติดตามและจัดการค่าบัตรเครดิต',
-        bgImage: localPreferences.bgImage || null,
-        bgOpacity: localPreferences.bgOpacity !== undefined ? localPreferences.bgOpacity : 0.7,
-        bgBlur: localPreferences.bgBlur !== undefined ? localPreferences.bgBlur : 4,
-        bgPosition: localPreferences.bgPosition || null,
         updatedAt: serverTimestamp(),
-        createdAt: serverTimestamp(),
+        ...(existingProfileData ? {} : { createdAt: serverTimestamp() }),
       },
       { merge: true }
     );
@@ -965,19 +1075,13 @@ export const checkAndMigrateUserData = async (
     await setDoc(
       userRef,
       {
+        ...sanitizedPrefs,
         userId,
         isMigrated: true,
         migrationVersion: 1,
         migratedAt: serverTimestamp(),
-        brandName: localPreferences.brandName || 'CardPulse',
-        brandLogo: localPreferences.brandLogo || null,
-        brandTagline: localPreferences.brandTagline || 'ระบบติดตามและจัดการค่าบัตรเครดิต',
-        bgImage: localPreferences.bgImage || null,
-        bgOpacity: localPreferences.bgOpacity !== undefined ? localPreferences.bgOpacity : 0.7,
-        bgBlur: localPreferences.bgBlur !== undefined ? localPreferences.bgBlur : 4,
-        bgPosition: localPreferences.bgPosition || null,
         updatedAt: serverTimestamp(),
-        createdAt: serverTimestamp(),
+        ...(existingProfileData ? {} : { createdAt: serverTimestamp() }),
       },
       { merge: true }
     );
@@ -1027,21 +1131,25 @@ export const cleanStartUserCloudData = async (
   }
   await Promise.all(txBatches);
 
-  // Reset user document to clean production defaults
-  await setDoc(userRef, {
-    userId,
-    isMigrated: true,
-    migrationVersion: 1,
-    migratedAt: serverTimestamp(),
-    brandName: 'CardPulse',
-    brandTagline: 'ระบบติดตามและจัดการค่าบัตรเครดิต',
-    brandLogo: null,
-    bgImage: null,
-    bgOpacity: 0.7,
-    bgBlur: 4,
-    bgPosition: null,
-    updatedAt: serverTimestamp(),
-  });
+  // Reset user document to clean production defaults while preserving createdAt rules invariant
+  await setDoc(
+    userRef,
+    {
+      userId,
+      isMigrated: true,
+      migrationVersion: 1,
+      migratedAt: serverTimestamp(),
+      brandName: 'CardPulse',
+      brandTagline: 'ระบบติดตามและจัดการค่าบัตรเครดิต',
+      brandLogo: null,
+      bgImage: null,
+      bgOpacity: 0.7,
+      bgBlur: 4,
+      bgPosition: null,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
 
   return { deletedCards: cardDocs.length, deletedTxs: txDocs.length };
 };

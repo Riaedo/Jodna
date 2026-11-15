@@ -169,11 +169,17 @@ console.log('✅ PASS: Dynamic add and delete recalculates Top 5 immediately');
 // Test 5: Component source verification (UI requirements & Firebase config untouched)
 console.log('\n--- Test 5: UI Component & Firebase Integrity Verification ---');
 const cardSliderSrc = fs.readFileSync(path.resolve('src/components/CardSlider.tsx'), 'utf8');
-assert.ok(cardSliderSrc.includes('w-[65%]'), 'CardSlider must scale cards to 65% width on mobile');
-assert.ok(cardSliderSrc.includes('sm:w-[238px] lg:w-[256px]'), 'CardSlider must enforce 65% proportional width on tablet/desktop');
+assert.ok(
+  cardSliderSrc.includes('grid grid-cols-1 md:grid-cols-3 min-[1200px]:grid-cols-5'),
+  'CardSlider must use responsive 1/3/5 column grid (<768px, 768-1199px, >=1200px)'
+);
+assert.ok(
+  cardSliderSrc.includes('w-full h-full flex flex-col justify-between min-w-0'),
+  'CardSlider cards must fill grid track equally with min-w-0 to prevent overflow'
+);
 
 const dueBannerSrc = fs.readFileSync(path.resolve('src/components/DueAlertBanner.tsx'), 'utf8');
-assert.ok(dueBannerSrc.includes('p-3 sm:p-3.5'), 'DueAlertBanner must use compact padding');
+assert.ok(dueBannerSrc.includes('px-2.5 py-2 sm:px-3 sm:py-2'), 'DueAlertBanner must use 50%-reduced compact padding');
 assert.ok(dueBannerSrc.includes('ชำระแล้ว'), 'DueAlertBanner must preserve quick-pay action');
 
 const monthlySummarySrc = fs.readFileSync(path.resolve('src/components/MonthlySummary.tsx'), 'utf8');

@@ -3,8 +3,17 @@
  * Conforms to Phase 3 Tasks 2, 3, and 4
  */
 
-import { doc, runTransaction, deleteDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db, auth } from './firebase';
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { db, auth, buildAndLogFirestoreError, OperationType } from './firebase';
+import {
+  PayloadValidationError,
+  sanitizeUserProfilePayload,
+  sanitizeCreditCardPayload,
+  sanitizeTransactionPayload,
+  normalizeBgOpacity,
+  normalizeBgBlur,
+  isValidFirestoreId,
+} from './firestoreSanitizer';
 
 export type SyncEntityType = 'card' | 'transaction' | 'profile';
 export type SyncOperationType = 'create' | 'update' | 'delete';
@@ -169,8 +178,77 @@ const memoryQueues = new Map<string, SyncOperation[]>();
 let isProcessingQueue = false;
 
 /**
+ * Attempts non-destructive schema/scale repair for queued operations
+ * (e.g. legacy bgOpacity 20..90 -> 0.2..0.9, ISO datetime dates -> YYYY-MM-DD, missing category -> 'other').
+ * NEVER deletes queued user operations.
+ */
+export function repairSyncOperationPayload(
+  uid: string,
+  op: SyncOperation
+): { op: SyncOperation; repaired: boolean; validationError?: string } {
+  if (!uid || !op || op.operationType === 'delete' || !op.payload || typeof op.payload !== 'object') {
+    return { op, repaired: false };
+  }
+
+  try {
+    if (op.entityType === 'profile') {
+      const res = sanitizeUserProfilePayload(uid, op.payload);
+      if (res.repaired) {
+        op.payload = { ...op.payload, ...res.payload };
+        if (op.status === 'failed') {
+          op.status = 'pending';
+          op.nextRetryAt = undefined;
+          op.lastError = undefined;
+        }
+        return { op, repaired: true };
+      }
+      return { op, repaired: false };
+    }
+
+    if (op.entityType === 'card') {
+      const res = sanitizeCreditCardPayload(uid, { ...op.payload, id: op.documentId }, op.documentId);
+      if (res.repaired) {
+        op.payload = { ...op.payload, ...res.payload };
+        if (op.status === 'failed') {
+          op.status = 'pending';
+          op.nextRetryAt = undefined;
+          op.lastError = undefined;
+        }
+        return { op, repaired: true };
+      }
+      return { op, repaired: false };
+    }
+
+    if (op.entityType === 'transaction') {
+      const res = sanitizeTransactionPayload(
+        uid,
+        { ...op.payload, id: op.documentId },
+        op.documentId,
+        { isExistingDoc: op.operationType === 'update' }
+      );
+      if (res.repaired) {
+        op.payload = { ...op.payload, ...res.payload };
+        if (op.status === 'failed') {
+          op.status = 'pending';
+          op.nextRetryAt = undefined;
+          op.lastError = undefined;
+        }
+        return { op, repaired: true };
+      }
+      return { op, repaired: false };
+    }
+  } catch (err: any) {
+    if (err instanceof PayloadValidationError) {
+      return { op, repaired: false, validationError: err.message };
+    }
+  }
+
+  return { op, repaired: false };
+}
+
+/**
  * Load queue for a specific UID.
- * Automatically recovers orphaned 'in_progress' operations if tab previously crashed.
+ * Automatically recovers orphaned 'in_progress' operations and repairs legacy schema payloads without deleting items.
  * Resilient against JSON parsing errors and retains memory fallback.
  */
 export function loadSyncQueue(uid: string): SyncOperation[] {
@@ -180,14 +258,18 @@ export function loadSyncQueue(uid: string): SyncOperation[] {
     if (raw) {
       const ops: SyncOperation[] = JSON.parse(raw);
       if (Array.isArray(ops)) {
-        let hasOrphans = false;
+        let shouldPersist = false;
         for (const op of ops) {
           if (op.status === 'in_progress') {
             op.status = 'pending';
-            hasOrphans = true;
+            shouldPersist = true;
+          }
+          const repairResult = repairSyncOperationPayload(uid, op);
+          if (repairResult.repaired) {
+            shouldPersist = true;
           }
         }
-        if (hasOrphans) {
+        if (shouldPersist) {
           try {
             localStorage.setItem(getStorageKey(uid), JSON.stringify(ops));
           } catch {}
@@ -268,6 +350,42 @@ export function getSyncStats(uid: string): SyncStats {
     conflictCount: queue.filter((q) => q.status === 'conflict').length,
     failedCount: queue.filter((q) => q.status === 'failed').length,
     isProcessing: isProcessingQueue,
+  };
+}
+
+export function getSyncQueueErrorSummary(uid: string): {
+  failedCount: number;
+  conflictCount: number;
+  pendingCount: number;
+  latestError: string | null;
+} {
+  if (!uid) {
+    return { failedCount: 0, conflictCount: 0, pendingCount: 0, latestError: null };
+  }
+  const queue = loadSyncQueue(uid);
+  const failedOps = queue.filter((q) => q.status === 'failed');
+  const conflictOps = queue.filter((q) => q.status === 'conflict');
+  const pendingOps = queue.filter((q) => q.status === 'pending' || q.status === 'in_progress');
+  const firstProblem = failedOps[0] || conflictOps[0];
+  let latestError: string | null = null;
+  if (firstProblem?.lastError) {
+    // Parse JSON FirestoreErrorInfo cleanly if possible
+    try {
+      const parsed = JSON.parse(firstProblem.lastError);
+      if (parsed && typeof parsed.error === 'string') {
+        latestError = parsed.path ? `${parsed.error} (${parsed.path})` : parsed.error;
+      } else {
+        latestError = firstProblem.lastError;
+      }
+    } catch {
+      latestError = firstProblem.lastError;
+    }
+  }
+  return {
+    failedCount: failedOps.length,
+    conflictCount: conflictOps.length,
+    pendingCount: pendingOps.length,
+    latestError,
   };
 }
 
@@ -362,6 +480,7 @@ export function enqueueOperation(
       prev.status = 'pending';
       prev.retryCount = 0;
       prev.lastError = undefined;
+      prev.nextRetryAt = undefined;
       targetOp = prev;
     } else {
       // It's an update on top of previous create or update
@@ -369,6 +488,7 @@ export function enqueueOperation(
       prev.status = 'pending';
       prev.retryCount = 0;
       prev.lastError = undefined;
+      prev.nextRetryAt = undefined;
       // Retain original baseVersion so conflict check verifies against the actual base state
       targetOp = prev;
     }
@@ -400,6 +520,7 @@ export function enqueueOperation(
 export async function processSyncQueue(
   uid: string,
   callbacks?: {
+    forceRetryNow?: boolean;
     onConflict?: (op: SyncOperation, serverData: any) => void;
     onSuccess?: (op: SyncOperation) => void;
     onError?: (op: SyncOperation, error: any) => void;
@@ -454,7 +575,7 @@ export async function processSyncQueue(
     const activeOps = queue.filter(
       (op) =>
         (op.status === 'pending' || op.status === 'failed') &&
-        (!op.nextRetryAt || now >= op.nextRetryAt)
+        (callbacks?.forceRetryNow || !op.nextRetryAt || now >= op.nextRetryAt)
     );
 
     for (const op of activeOps) {
@@ -470,12 +591,16 @@ export async function processSyncQueue(
       op.status = 'in_progress';
       saveSyncQueue(uid, queue);
 
+      // Non-destructive pre-flight repair before retrying
+      repairSyncOperationPayload(uid, op);
+
       try {
         await executeOperation(uid, op);
 
         // Success: mark completed and remove from queue
         op.status = 'completed';
         op.nextRetryAt = undefined;
+        op.lastError = undefined;
         op.conflictResolutionAttempts = 0;
         succeeded++;
         processed++;
@@ -490,11 +615,37 @@ export async function processSyncQueue(
           op.nextRetryAt = undefined;
           conflicts++;
           if (callbacks?.onConflict) callbacks.onConflict(op, err.serverData);
-        } else {
-          // Network / Transient failure
+        } else if (err instanceof PayloadValidationError || err?.code === 'PAYLOAD_VALIDATION_ERROR') {
+          // Validation error on user payload: preserve queue item with exact diagnostic path and message
           op.status = 'failed';
           op.retryCount += 1;
-          op.lastError = err?.message || String(err);
+          op.lastError = JSON.stringify({
+            error: err.message,
+            operationType: OperationType.WRITE,
+            path: err.path || null,
+          });
+          op.nextRetryAt = Date.now() + 60000;
+          failed++;
+          if (callbacks?.onError) callbacks.onError(op, err);
+        } else {
+          // Firestore / Network error: preserve item and log structured FirestoreErrorInfo JSON
+          const entityPath =
+            op.entityType === 'profile'
+              ? `users/${uid}`
+              : op.entityType === 'card'
+              ? `users/${uid}/cards/${op.documentId}`
+              : `users/${uid}/transactions/${op.documentId}`;
+          const opTypeEnum =
+            op.operationType === 'delete'
+              ? OperationType.DELETE
+              : op.operationType === 'create'
+              ? OperationType.CREATE
+              : OperationType.WRITE;
+
+          const errInfo = buildAndLogFirestoreError(err, opTypeEnum, entityPath);
+          op.status = 'failed';
+          op.retryCount += 1;
+          op.lastError = JSON.stringify(errInfo);
           // Exponential backoff: 2s, 4s, 8s, up to 30s max
           const backoffDelay = Math.min(30000, 1000 * Math.pow(2, op.retryCount));
           op.nextRetryAt = Date.now() + backoffDelay;
@@ -532,10 +683,18 @@ export async function processSyncQueue(
 }
 
 /**
- * Execute a single operation against Firestore with optimistic concurrency check
+ * Execute a single operation against Firestore with sanitization + optimistic concurrency check
  */
 async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
   const { entityType, documentId, operationType, payload, baseVersion } = op;
+
+  if (!isValidFirestoreId(uid) || !isValidFirestoreId(documentId)) {
+    throw new PayloadValidationError('รหัสเอกสารหรือ UID ไม่ถูกต้องสำหรับการซิงก์ข้อมูล', {
+      entityType,
+      field: 'id',
+      path: entityType === 'profile' ? `users/${uid}` : `users/${uid}/${entityType}s/${documentId}`,
+    });
+  }
 
   if (entityType === 'card') {
     const docRef = doc(db, 'users', uid, 'cards', documentId);
@@ -550,6 +709,12 @@ async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
       return;
     }
 
+    const { payload: sanitizedCard } = sanitizeCreditCardPayload(
+      uid,
+      { ...payload, id: documentId },
+      documentId
+    );
+
     await runTransaction(db, async (txn) => {
       const snap = await txn.get(docRef);
       let newVersion = 1;
@@ -560,7 +725,7 @@ async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
 
         if (operationType === 'create' && serverVersion >= baseVersion) {
           const conflictErr = new Error(
-            `ตรวจพบข้อมูลขัดแย้ง: บัตร "${payload.name || documentId}" มีอยู่แล้วบนเซิร์ฟเวอร์ (เวอร์ชันคลาวด์ v${serverVersion})`
+            `ตรวจพบข้อมูลขัดแย้ง: บัตร "${sanitizedCard.name || documentId}" มีอยู่แล้วบนเซิร์ฟเวอร์ (เวอร์ชันคลาวด์ v${serverVersion})`
           );
           (conflictErr as any).code = 'DATA_CONFLICT';
           (conflictErr as any).serverData = serverData;
@@ -570,7 +735,7 @@ async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
         // Conflict check: if server version differs from offline baseVersion
         if (serverVersion > baseVersion) {
           const conflictErr = new Error(
-            `ตรวจพบข้อมูลขัดแย้ง: บัตร "${payload.name || documentId}" ถูกแก้ไขบนเซิร์ฟเวอร์ก่อนหน้านี้ (เวอร์ชันคลาวด์ v${serverVersion} > v${baseVersion})`
+            `ตรวจพบข้อมูลขัดแย้ง: บัตร "${sanitizedCard.name || documentId}" ถูกแก้ไขบนเซิร์ฟเวอร์ก่อนหน้านี้ (เวอร์ชันคลาวด์ v${serverVersion} > v${baseVersion})`
           );
           (conflictErr as any).code = 'DATA_CONFLICT';
           (conflictErr as any).serverData = serverData;
@@ -588,7 +753,7 @@ async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
         if (operationType === 'update') {
           // Deleted on Cloud remotely by another device!
           const conflictErr = new Error(
-            `ตรวจพบข้อมูลขัดแย้ง: บัตร "${payload.name || documentId}" ถูกลบบนเซิร์ฟเวอร์โดยอุปกรณ์อื่นแล้ว`
+            `ตรวจพบข้อมูลขัดแย้ง: บัตร "${sanitizedCard.name || documentId}" ถูกลบบนเซิร์ฟเวอร์โดยอุปกรณ์อื่นแล้ว`
           );
           (conflictErr as any).code = 'DATA_CONFLICT';
           (conflictErr as any).serverData = { deleted: true, version: baseVersion };
@@ -598,22 +763,10 @@ async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
       }
 
       const cardPayload: Record<string, any> = {
-        id: documentId,
-        userId: uid,
-        name: payload.name,
-        bank: payload.bank,
-        last4: payload.last4 || '',
-        creditLimit: Number(payload.creditLimit || 0),
-        billingCutoffDay: Number(payload.billingCutoffDay),
-        paymentDueDay: Number(payload.paymentDueDay),
-        colorGradient: payload.colorGradient || '',
-        accentColor: payload.accentColor || '',
-        status: payload.status || 'active',
-        orderIndex: payload.orderIndex !== undefined ? Number(payload.orderIndex) : 0,
+        ...sanitizedCard,
         version: newVersion,
         updatedAt: serverTimestamp(),
       };
-      if (payload.cardType) cardPayload.cardType = payload.cardType;
       if (!snap.exists()) {
         cardPayload.createdAt = serverTimestamp();
       }
@@ -633,11 +786,15 @@ async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
       return;
     }
 
+    // Validate before starting Firestore transaction
+    sanitizeTransactionPayload(uid, { ...payload, id: documentId }, documentId);
+
     await runTransaction(db, async (txn) => {
       const snap = await txn.get(docRef);
+      const isExistingDoc = snap.exists();
       let newVersion = 1;
 
-      if (snap.exists()) {
+      if (isExistingDoc) {
         const serverData = snap.data();
         const serverVersion = typeof serverData.version === 'number' ? serverData.version : 1;
 
@@ -675,28 +832,19 @@ async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
         newVersion = 1;
       }
 
+      const { payload: sanitizedTx } = sanitizeTransactionPayload(
+        uid,
+        { ...payload, id: documentId },
+        documentId,
+        { isExistingDoc }
+      );
+
       const txPayload: Record<string, any> = {
-        id: documentId,
-        userId: uid,
-        cardId: payload.cardId,
-        date: payload.date,
-        title: payload.title,
-        category: payload.category,
-        amount: Number(payload.amount),
-        billingCycleMonth: payload.billingCycleMonth,
-        isPaid: !!payload.isPaid,
+        ...sanitizedTx,
         version: newVersion,
         updatedAt: serverTimestamp(),
       };
-      if (payload.isInstallment !== undefined) txPayload.isInstallment = payload.isInstallment;
-      if (payload.totalInstallments !== undefined) txPayload.totalInstallments = Number(payload.totalInstallments);
-      if (payload.currentInstallment !== undefined) txPayload.currentInstallment = Number(payload.currentInstallment);
-      if (payload.monthlyInstallmentAmount !== undefined) txPayload.monthlyInstallmentAmount = Number(payload.monthlyInstallmentAmount);
-      if (payload.installmentGroupId) txPayload.installmentGroupId = payload.installmentGroupId;
-      if (payload.note) txPayload.note = payload.note;
-      if (payload.tags && Array.isArray(payload.tags)) txPayload.tags = payload.tags.slice(0, 10);
-      if (payload.paidDate) txPayload.paidDate = payload.paidDate;
-      if (!snap.exists()) {
+      if (!isExistingDoc) {
         txPayload.createdAt = serverTimestamp();
       }
 
@@ -704,19 +852,38 @@ async function executeOperation(uid: string, op: SyncOperation): Promise<void> {
     });
   } else if (entityType === 'profile') {
     const userRef = doc(db, 'users', uid);
-    const sanitized: Record<string, any> = {
-      userId: uid,
-      updatedAt: serverTimestamp(),
-    };
-    if (payload.brandName !== undefined) sanitized.brandName = payload.brandName;
-    if (payload.brandLogo !== undefined) sanitized.brandLogo = payload.brandLogo;
-    if (payload.brandTagline !== undefined) sanitized.brandTagline = payload.brandTagline;
-    if (payload.bgImage !== undefined) sanitized.bgImage = payload.bgImage;
-    if (payload.bgOpacity !== undefined) sanitized.bgOpacity = payload.bgOpacity;
-    if (payload.bgBlur !== undefined) sanitized.bgBlur = payload.bgBlur;
-    if (payload.bgPosition !== undefined) sanitized.bgPosition = payload.bgPosition;
+    const { payload: sanitizedProfile } = sanitizeUserProfilePayload(uid, payload);
 
-    await setDoc(userRef, sanitized, { merge: true });
+    await runTransaction(db, async (txn) => {
+      const snap = await txn.get(userRef);
+      const writePayload: Record<string, any> = {
+        ...sanitizedProfile,
+        userId: uid,
+        updatedAt: serverTimestamp(),
+      };
+
+      if (!snap.exists()) {
+        writePayload.createdAt = serverTimestamp();
+      } else {
+        const existingData = snap.data();
+        if (
+          writePayload.bgOpacity === undefined &&
+          typeof existingData?.bgOpacity === 'number' &&
+          (existingData.bgOpacity > 1 || existingData.bgOpacity < 0)
+        ) {
+          writePayload.bgOpacity = normalizeBgOpacity(existingData.bgOpacity, 0.7);
+        }
+        if (
+          writePayload.bgBlur === undefined &&
+          typeof existingData?.bgBlur === 'number' &&
+          (existingData.bgBlur > 50 || existingData.bgBlur < 0)
+        ) {
+          writePayload.bgBlur = normalizeBgBlur(existingData.bgBlur, 4);
+        }
+      }
+
+      txn.set(userRef, writePayload, { merge: true });
+    });
   }
 }
 

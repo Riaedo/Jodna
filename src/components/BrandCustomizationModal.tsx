@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { compressBrandLogo } from '../utils/imageCompressor';
+import { FIRESTORE_LIMITS } from '../services/firestoreSanitizer';
 
 interface BrandCustomizationModalProps {
   isOpen: boolean;
@@ -93,8 +94,29 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
   };
 
   const handleSave = () => {
+    setErrorMsg(null);
     const finalName = name.trim() || DEFAULT_BRAND_NAME;
     const finalTagline = tagline.trim() || DEFAULT_BRAND_TAGLINE;
+
+    if (finalName.length > FIRESTORE_LIMITS.BRAND_NAME_MAX_LEN) {
+      setErrorMsg(
+        `ชื่อแบรนด์ยาวเกิน ${FIRESTORE_LIMITS.BRAND_NAME_MAX_LEN} ตัวอักษร (ปัจจุบัน ${finalName.length} ตัวอักษร)`
+      );
+      return;
+    }
+    if (finalTagline.length > FIRESTORE_LIMITS.BRAND_TAGLINE_MAX_LEN) {
+      setErrorMsg(
+        `คำโปรยใต้แบรนด์ยาวเกิน ${FIRESTORE_LIMITS.BRAND_TAGLINE_MAX_LEN} ตัวอักษร (ปัจจุบัน ${finalTagline.length} ตัวอักษร)`
+      );
+      return;
+    }
+    if (logo && logo.length > FIRESTORE_LIMITS.BRAND_LOGO_MAX_CHARS) {
+      setErrorMsg(
+        `ไฟล์โลโก้มีขนาดตัวอักษรเกิน ${FIRESTORE_LIMITS.BRAND_LOGO_MAX_CHARS.toLocaleString()} ตัวอักษร กรุณาอัปโหลดภาพขนาดเล็กลง`
+      );
+      return;
+    }
+
     onSaveBrand(finalName, logo, finalTagline);
     onClose();
   };

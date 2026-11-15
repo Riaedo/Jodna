@@ -33,112 +33,204 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // Entity Validation Helpers
+    // Timestamp helper: accepts server timestamp or legacy ISO string stored before hardening
+    function isValidLegacyOrServerTimestamp(val) {
+      return val == null || val is timestamp || (val is string && val.size() <= 40);
+    }
+
+    // Key Allowlists (Shadow-field injection prevention)
+    function userProfileAllowedKeys() {
+      return [
+        'userId',
+        'brandName',
+        'brandLogo',
+        'brandTagline',
+        'bgImage',
+        'bgOpacity',
+        'bgBlur',
+        'bgPosition',
+        'isMigrated',
+        'migrationVersion',
+        'migratedAt',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function creditCardAllowedKeys() {
+      return [
+        'id',
+        'userId',
+        'name',
+        'bank',
+        'last4',
+        'creditLimit',
+        'billingCutoffDay',
+        'paymentDueDay',
+        'colorGradient',
+        'accentColor',
+        'cardType',
+        'status',
+        'orderIndex',
+        'version',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    function transactionAllowedKeys() {
+      return [
+        'id',
+        'userId',
+        'cardId',
+        'date',
+        'title',
+        'category',
+        'amount',
+        'billingCycleMonth',
+        'isInstallment',
+        'totalInstallments',
+        'currentInstallment',
+        'monthlyInstallmentAmount',
+        'installmentGroupId',
+        'note',
+        'tags',
+        'isPaid',
+        'paidDate',
+        'version',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    // Entity Validation Helpers (must NOT reference resource/existing/diff so safe on both create and update)
     function isValidUserProfile(data, userId) {
-      return data.userId == userId
-        && (!('brandName' in data) || (data.brandName is string && data.brandName.size() <= 100))
-        && (!('brandLogo' in data) || (data.brandLogo is string && data.brandLogo.size() <= 200000))
-        && (!('brandTagline' in data) || (data.brandTagline is string && data.brandTagline.size() <= 200))
-        && (!('bgImage' in data) || (data.bgImage is string && data.bgImage.size() <= 600000))
-        && (!('bgOpacity' in data) || (data.bgOpacity is number && data.bgOpacity >= 0 && data.bgOpacity <= 1))
-        && (!('bgBlur' in data) || (data.bgBlur is number && data.bgBlur >= 0 && data.bgBlur <= 50))
-        && (!('bgPosition' in data) || data.bgPosition is map)
+      return data.userId is string && data.userId == userId
+        && (!('brandName' in data) || data.brandName == null || (data.brandName is string && data.brandName.size() <= 100))
+        && (!('brandLogo' in data) || data.brandLogo == null || (data.brandLogo is string && data.brandLogo.size() <= 200000))
+        && (!('brandTagline' in data) || data.brandTagline == null || (data.brandTagline is string && data.brandTagline.size() <= 200))
+        && (!('bgImage' in data) || data.bgImage == null || (data.bgImage is string && data.bgImage.size() <= 600000))
+        && (!('bgOpacity' in data) || (data.bgOpacity is number && data.bgOpacity >= 0 && data.bgOpacity <= 100))
+        && (!('bgBlur' in data) || (data.bgBlur is number && data.bgBlur >= 0 && data.bgBlur <= 100))
+        && (!('bgPosition' in data) || data.bgPosition == null || (data.bgPosition is map && data.bgPosition.keys().hasOnly(['x', 'y', 'zoom'])))
         && (!('isMigrated' in data) || data.isMigrated is bool)
         && (!('migrationVersion' in data) || (data.migrationVersion is int && data.migrationVersion >= 1))
-        && (!('migratedAt' in data) || data.migratedAt is timestamp)
-        && (!('createdAt' in data) || data.createdAt is timestamp)
-        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+        && (!('migratedAt' in data) || isValidLegacyOrServerTimestamp(data.migratedAt))
+        && (!('createdAt' in data) || isValidLegacyOrServerTimestamp(data.createdAt))
+        && (!('updatedAt' in data) || isValidLegacyOrServerTimestamp(data.updatedAt));
     }
 
     function isValidCreditCard(data, userId) {
-      return data.userId == userId
+      return data.userId is string && data.userId == userId
         && isValidId(data.id)
         && data.name is string && data.name.size() > 0 && data.name.size() <= 100
         && data.bank is string && data.bank.size() > 0 && data.bank.size() <= 100
-        && (!('last4' in data) || (data.last4 is string && data.last4.size() <= 10))
+        && (!('last4' in data) || data.last4 == null || (data.last4 is string && data.last4.size() <= 10))
         && (!('creditLimit' in data) || (data.creditLimit is number && data.creditLimit >= 0))
         && data.billingCutoffDay is int && data.billingCutoffDay >= 1 && data.billingCutoffDay <= 31
         && data.paymentDueDay is int && data.paymentDueDay >= 1 && data.paymentDueDay <= 31
-        && (!('colorGradient' in data) || (data.colorGradient is string && data.colorGradient.size() <= 200))
-        && (!('accentColor' in data) || (data.accentColor is string && data.accentColor.size() <= 50))
-        && (!('cardType' in data) || (data.cardType is string && data.cardType.size() <= 50))
+        && (!('colorGradient' in data) || data.colorGradient == null || (data.colorGradient is string && data.colorGradient.size() <= 200))
+        && (!('accentColor' in data) || data.accentColor == null || (data.accentColor is string && data.accentColor.size() <= 50))
+        && (!('cardType' in data) || data.cardType == null || (data.cardType is string && data.cardType.size() <= 50))
         && (!('status' in data) || (data.status in ['active', 'inactive']))
         && (!('orderIndex' in data) || (data.orderIndex is int && data.orderIndex >= 0))
         && (!('version' in data) || (data.version is int && data.version >= 1))
-        && (!('createdAt' in data) || data.createdAt is timestamp)
-        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+        && (!('createdAt' in data) || isValidLegacyOrServerTimestamp(data.createdAt))
+        && (!('updatedAt' in data) || isValidLegacyOrServerTimestamp(data.updatedAt));
     }
 
     function isValidTransaction(data, userId) {
-      return data.userId == userId
+      return data.userId is string && data.userId == userId
         && isValidId(data.id)
         && isValidId(data.cardId)
-        && data.date is string && data.date.size() == 10
+        && data.date is string && data.date.size() >= 10 && data.date.size() <= 30
         && data.title is string && data.title.size() > 0 && data.title.size() <= 200
         && data.category is string && data.category.size() <= 50
         && data.amount is number && data.amount >= 0
         && data.billingCycleMonth is string && data.billingCycleMonth.size() == 7
         && (!('isInstallment' in data) || data.isInstallment is bool)
-        && (!('totalInstallments' in data) || (data.totalInstallments is int && data.totalInstallments >= 1 && data.totalInstallments <= 60))
-        && (!('currentInstallment' in data) || (data.currentInstallment is int && data.currentInstallment >= 1 && data.currentInstallment <= 60))
-        && (!('monthlyInstallmentAmount' in data) || (data.monthlyInstallmentAmount is number && data.monthlyInstallmentAmount >= 0))
-        && (!('installmentGroupId' in data) || (data.installmentGroupId is string && data.installmentGroupId.size() <= 128))
-        && (!('note' in data) || (data.note is string && data.note.size() <= 500))
-        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 10))
+        && (!('totalInstallments' in data) || data.totalInstallments == null || (data.totalInstallments is int && data.totalInstallments >= 1 && data.totalInstallments <= 240))
+        && (!('currentInstallment' in data) || data.currentInstallment == null || (data.currentInstallment is int && data.currentInstallment >= 1 && data.currentInstallment <= 240))
+        && (!('monthlyInstallmentAmount' in data) || data.monthlyInstallmentAmount == null || (data.monthlyInstallmentAmount is number && data.monthlyInstallmentAmount >= 0))
+        && (!('installmentGroupId' in data) || data.installmentGroupId == null || (data.installmentGroupId is string && data.installmentGroupId.size() <= 128))
+        && (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 500))
+        && (!('tags' in data) || data.tags == null || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 100))))
         && (!('isPaid' in data) || data.isPaid is bool)
-        && (!('paidDate' in data) || (data.paidDate is string && data.paidDate.size() <= 20))
+        && (!('paidDate' in data) || data.paidDate == null || (data.paidDate is string && data.paidDate.size() <= 40))
         && (!('version' in data) || (data.version is int && data.version >= 1))
-        && (!('createdAt' in data) || data.createdAt is timestamp)
-        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+        && (!('createdAt' in data) || isValidLegacyOrServerTimestamp(data.createdAt))
+        && (!('updatedAt' in data) || isValidLegacyOrServerTimestamp(data.updatedAt));
     }
 
     // User profile & preferences
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow create: if isOwner(userId) && isValidId(userId)
-        && isValidUserProfile(incoming(), userId)
         && incoming().keys().hasAll(['userId'])
-        && (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+        && incoming().keys().hasOnly(userProfileAllowedKeys())
+        && isValidUserProfile(incoming(), userId)
+        && (!('bgOpacity' in incoming()) || (incoming().bgOpacity >= 0 && incoming().bgOpacity <= 1))
+        && (!('bgBlur' in incoming()) || (incoming().bgBlur >= 0 && incoming().bgBlur <= 50))
+        && (!('migratedAt' in incoming()) || incoming().migratedAt == request.time)
+        && (!('createdAt' in incoming()) || incoming().createdAt == request.time)
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
       allow update: if isOwner(userId) && isValidId(userId)
         && isValidUserProfile(incoming(), userId)
-        && incoming().userId == existing().userId
-        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
-        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+        && incoming().diff(existing()).affectedKeys().hasOnly(userProfileAllowedKeys())
+        && (!('userId' in existing()) || existing().userId == null || !('userId' in incoming().diff(existing()).affectedKeys()))
+        && (!('bgOpacity' in incoming().diff(existing()).affectedKeys()) || (incoming().bgOpacity >= 0 && incoming().bgOpacity <= 1))
+        && (!('bgBlur' in incoming().diff(existing()).affectedKeys()) || (incoming().bgBlur >= 0 && incoming().bgBlur <= 50))
+        && (!('migratedAt' in incoming().diff(existing()).affectedKeys()) || incoming().migratedAt == request.time)
+        && (!('createdAt' in existing()) || existing().createdAt == null || incoming().createdAt == existing().createdAt)
+        && (!('createdAt' in incoming().diff(existing()).affectedKeys()) || incoming().createdAt == request.time)
+        && (!('updatedAt' in incoming().diff(existing()).affectedKeys()) || incoming().updatedAt == request.time);
       allow delete: if isOwner(userId) && isValidId(userId);
 
       // User's Credit Cards
       match /cards/{cardId} {
         allow get: if isOwner(userId) && isValidId(cardId);
-        allow list: if isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == userId;
         allow create: if isOwner(userId) && isValidId(cardId)
           && incoming().id == cardId
-          && isValidCreditCard(incoming(), userId)
           && incoming().keys().hasAll(['id', 'userId', 'name', 'bank', 'billingCutoffDay', 'paymentDueDay'])
-          && (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+          && incoming().keys().hasOnly(creditCardAllowedKeys())
+          && isValidCreditCard(incoming(), userId)
+          && (!('createdAt' in incoming()) || incoming().createdAt == request.time)
+          && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
         allow update: if isOwner(userId) && isValidId(cardId)
           && isValidCreditCard(incoming(), userId)
-          && incoming().id == existing().id
-          && incoming().userId == existing().userId
-          && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
-          && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+          && incoming().id == cardId
+          && incoming().diff(existing()).affectedKeys().hasOnly(creditCardAllowedKeys())
+          && (!('id' in existing()) || existing().id == null || !('id' in incoming().diff(existing()).affectedKeys()))
+          && (!('userId' in existing()) || existing().userId == null || !('userId' in incoming().diff(existing()).affectedKeys()))
+          && (!('createdAt' in existing()) || existing().createdAt == null || incoming().createdAt == existing().createdAt)
+          && (!('createdAt' in incoming().diff(existing()).affectedKeys()) || incoming().createdAt == request.time)
+          && (!('updatedAt' in incoming().diff(existing()).affectedKeys()) || incoming().updatedAt == request.time);
         allow delete: if isOwner(userId) && isValidId(cardId);
       }
 
       // User's Transactions
       match /transactions/{transactionId} {
         allow get: if isOwner(userId) && isValidId(transactionId);
-        allow list: if isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == userId;
         allow create: if isOwner(userId) && isValidId(transactionId)
           && incoming().id == transactionId
-          && isValidTransaction(incoming(), userId)
           && incoming().keys().hasAll(['id', 'userId', 'cardId', 'date', 'title', 'amount', 'billingCycleMonth'])
-          && (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+          && incoming().keys().hasOnly(transactionAllowedKeys())
+          && isValidTransaction(incoming(), userId)
+          && incoming().date.size() == 10
+          && (!('createdAt' in incoming()) || incoming().createdAt == request.time)
+          && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
         allow update: if isOwner(userId) && isValidId(transactionId)
           && isValidTransaction(incoming(), userId)
-          && incoming().id == existing().id
-          && incoming().userId == existing().userId
-          && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
-          && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+          && incoming().id == transactionId
+          && incoming().diff(existing()).affectedKeys().hasOnly(transactionAllowedKeys())
+          && (!('id' in existing()) || existing().id == null || !('id' in incoming().diff(existing()).affectedKeys()))
+          && (!('userId' in existing()) || existing().userId == null || !('userId' in incoming().diff(existing()).affectedKeys()))
+          && (!('date' in incoming().diff(existing()).affectedKeys()) || incoming().date.size() == 10)
+          && (!('createdAt' in existing()) || existing().createdAt == null || incoming().createdAt == existing().createdAt)
+          && (!('createdAt' in incoming().diff(existing()).affectedKeys()) || incoming().createdAt == request.time)
+          && (!('updatedAt' in incoming().diff(existing()).affectedKeys()) || incoming().updatedAt == request.time);
         allow delete: if isOwner(userId) && isValidId(transactionId);
       }
     }

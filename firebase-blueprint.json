@@ -16,7 +16,7 @@
         },
         "brandLogo": {
           "type": "string",
-          "maxLength": 100000,
+          "maxLength": 200000,
           "description": "Optional base64 or URL logo string"
         },
         "brandTagline": {
@@ -26,16 +26,16 @@
         },
         "bgImage": {
           "type": "string",
-          "maxLength": 500000,
+          "maxLength": 600000,
           "description": "Custom background image data URL"
         },
         "bgOpacity": {
           "type": "number",
-          "description": "Background image opacity overlay (0 to 1)"
+          "description": "Background image opacity overlay (0 to 1 stored, 20 to 90 percent in UI)"
         },
         "bgBlur": {
           "type": "number",
-          "description": "Background image blur intensity in pixels"
+          "description": "Background image blur intensity in pixels (0 to 50)"
         },
         "bgPosition": {
           "type": "object",
@@ -74,11 +74,14 @@
       "properties": {
         "id": {
           "type": "string",
+          "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
           "description": "Unique credit card identifier"
         },
         "userId": {
           "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
           "description": "Auth UID of the owner"
         },
         "name": {
@@ -156,15 +159,19 @@
       "properties": {
         "id": {
           "type": "string",
+          "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
           "description": "Unique transaction record identifier"
         },
         "userId": {
           "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
           "description": "Auth UID of the owner"
         },
         "cardId": {
           "type": "string",
+          "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$",
           "description": "ID of the associated credit card"
         },
@@ -198,11 +205,11 @@
         },
         "totalInstallments": {
           "type": "integer",
-          "description": "Total installment terms"
+          "description": "Total installment terms (1-240)"
         },
         "currentInstallment": {
           "type": "integer",
-          "description": "Current installment index (e.g. 1)"
+          "description": "Current installment index (1-240)"
         },
         "monthlyInstallmentAmount": {
           "type": "number",
@@ -228,8 +235,8 @@
         },
         "paidDate": {
           "type": "string",
-          "maxLength": 20,
-          "description": "Date statement or item was marked paid"
+          "maxLength": 40,
+          "description": "Date statement or item was marked paid (YYYY-MM-DD or legacy ISO)"
         },
         "version": {
           "type": "integer",
