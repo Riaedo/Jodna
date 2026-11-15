@@ -14,6 +14,8 @@ import {
   Edit2,
   FileText,
   Trash2,
+  LayoutDashboard,
+  Receipt,
 } from 'lucide-react';
 
 import { User } from 'firebase/auth';
@@ -34,6 +36,7 @@ import {
 import { UserAuthButton } from './UserAuthButton';
 
 export type SyncState = 'synced' | 'syncing' | 'pending' | 'failed' | 'conflict';
+export type NavTab = 'overview' | 'records' | 'dashboard';
 
 interface HeaderProps {
   brandName?: string;
@@ -46,8 +49,8 @@ interface HeaderProps {
   onOpenExportModal: () => void;
   hasCustomBg?: boolean;
   urgentDueCount: number;
-  activeTab: 'tracker' | 'dashboard';
-  onTabChange: (tab: 'tracker' | 'dashboard') => void;
+  activeTab: NavTab;
+  onTabChange: (tab: NavTab) => void;
   currentUser?: User | null;
   onLogin?: () => void;
   onLogout?: () => void;
@@ -160,32 +163,50 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {/* Navigation Tabs (Center) */}
-          <div className="hidden lg:flex items-center p-1 bg-slate-950/70 border border-slate-800 rounded-xl">
+          <nav
+            aria-label="เมนูนำทางหลัก"
+            className="hidden lg:flex items-center p-1 bg-slate-950/70 border border-slate-800 rounded-xl gap-1"
+          >
             <button
               type="button"
-              onClick={() => onTabChange('tracker')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                activeTab === 'tracker'
+              onClick={() => onTabChange('overview')}
+              aria-current={activeTab === 'overview' ? 'page' : undefined}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                activeTab === 'overview'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
               }`}
             >
-              <CardIcon className="w-3.5 h-3.5" />
-              <span>ภาพรวมและบันทึก</span>
+              <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+              <span>ภาพรวม</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onTabChange('records')}
+              aria-current={activeTab === 'records' ? 'page' : undefined}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                activeTab === 'records'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+              }`}
+            >
+              <Receipt className="w-3.5 h-3.5 shrink-0" />
+              <span>บันทึก</span>
             </button>
             <button
               type="button"
               onClick={() => onTabChange('dashboard')}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                 activeTab === 'dashboard'
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5" />
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
               <span>แดชบอร์ดย้อนหลัง</span>
             </button>
-          </div>
+          </nav>
 
           {/* Right Action Controls: Quick Add Expense Button + Sync Status + Hamburger Menu */}
           <div className="flex items-center gap-2" ref={menuRef}>

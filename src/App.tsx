@@ -39,7 +39,7 @@ import { ExportCsvModal } from './components/ExportCsvModal';
 import { BrandCustomizationModal } from './components/BrandCustomizationModal';
 import { ConflictModal } from './components/ConflictModal';
 import { DiagnosticsModal } from './components/DiagnosticsModal';
-import { CreditCard as CardIcon, BarChart3, Loader2 } from 'lucide-react';
+import { BarChart3, Loader2, LayoutDashboard, Receipt } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import {
   logAuthDiagnostic,
@@ -79,7 +79,7 @@ import {
   SyncOperation,
   SyncStats,
 } from './services/syncQueue';
-import { SyncState } from './components/Header';
+import { SyncState, NavTab } from './components/Header';
 
 const STORAGE_KEY_CARDS = 'cardpulse_cards_v1';
 const STORAGE_KEY_TXS = 'cardpulse_transactions_v1';
@@ -135,7 +135,16 @@ export default function App() {
 
   // UI state
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'tracker' | 'dashboard'>('tracker');
+  const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [inspectedMonthTrigger, setInspectedMonthTrigger] = useState<{
+    month: string;
+    triggerId: number;
+  } | null>(null);
+
+  const handleTabChange = useCallback((tab: NavTab) => {
+    setInspectedMonthTrigger(null);
+    setActiveTab(tab);
+  }, []);
 
   // Background Customization State (Stored in localStorage)
   const [bgImage, setBgImage] = useState<string | null>(() => {
@@ -1705,7 +1714,7 @@ export default function App() {
         hasCustomBg={Boolean(bgImage)}
         urgentDueCount={urgentDueCount}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         currentUser={currentUser}
         onLogin={handleLogin}
         onLogout={handleLogout}
@@ -1721,37 +1730,56 @@ export default function App() {
         onCleanStart={handleCleanStart}
       />
 
-      {/* Mobile Tab Bar */}
-      <div className="lg:hidden flex items-center justify-center p-2.5 bg-slate-900 border-b border-slate-800">
-        <div className="flex items-center p-1 bg-slate-950/90 border border-slate-800 rounded-xl w-full max-w-sm">
+      {/* Mobile & Tablet Tab Bar */}
+      <nav
+        aria-label="เมนูนำทางหลักสำหรับมือถือ"
+        className="lg:hidden flex items-center justify-center px-3 py-2.5 bg-slate-900 border-b border-slate-800"
+      >
+        <div className="grid grid-cols-3 items-center p-1 bg-slate-950/90 border border-slate-800 rounded-xl w-full max-w-md gap-1">
           <button
             type="button"
-            onClick={() => setActiveTab('tracker')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              activeTab === 'tracker'
+            onClick={() => handleTabChange('overview')}
+            aria-current={activeTab === 'overview' ? 'page' : undefined}
+            className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+              activeTab === 'overview'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <CardIcon className="w-3.5 h-3.5" />
-            <span>ภาพรวม & บันทึก</span>
+            <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+            <span>ภาพรวม</span>
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('dashboard')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            onClick={() => handleTabChange('records')}
+            aria-current={activeTab === 'records' ? 'page' : undefined}
+            className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+              activeTab === 'records'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Receipt className="w-3.5 h-3.5 shrink-0" />
+            <span>บันทึก</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTabChange('dashboard')}
+            aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+            className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
               activeTab === 'dashboard'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>แดชบอร์ดย้อนหลัง</span>
+            <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">ย้อนหลัง</span>
+            <span className="hidden sm:inline">แดชบอร์ดย้อนหลัง</span>
           </button>
         </div>
-      </div>
+      </nav>
 
-      {/* Main Content Dashboard */}
+      {/* Main Content View */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {activeTab === 'dashboard' ? (
           /* Historical Analytics Dashboard View */
@@ -1761,12 +1789,44 @@ export default function App() {
             allMonths={historicalPastMonths}
             onSelectMonthToInspect={(m) => {
               setCurrentMonth(m);
-              setActiveTab('tracker');
+              setInspectedMonthTrigger({ month: m, triggerId: Date.now() });
+              setActiveTab('records');
               showToast(`เปิดดูรายการรอบบิล ${formatThaiMonth(m)}`);
             }}
           />
+        ) : activeTab === 'records' ? (
+          /* Dedicated Records View (Transaction List Only) */
+          <section aria-label="Transaction Records">
+            {currentUser && !isCloudDataReady && transactions.length === 0 && cards.length === 0 ? (
+              <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center justify-center gap-3">
+                <Loader2 className="w-8 h-8 text-indigo-400 animate-spin" />
+                <p className="text-sm font-semibold text-white">กำลังโหลดรายการใช้จ่ายของคุณจากคลาวด์...</p>
+                <p className="text-xs text-slate-400">กำลังเชื่อมต่อฐานข้อมูล Firestore ({firebaseAppConfig.projectId})</p>
+              </div>
+            ) : (
+              <TransactionList
+                transactions={transactions}
+                cards={cards}
+                selectedCardId={selectedCardId}
+                availableMonths={availableMonths}
+                currentMonth={currentMonth}
+                inspectedMonthTrigger={inspectedMonthTrigger}
+                onTogglePaid={handleTogglePaid}
+                onEditTransaction={(tx) => {
+                  setEditingTx(tx);
+                  setIsNewTxModalOpen(true);
+                }}
+                onDeleteTransaction={handleDeleteTransaction}
+                onOpenNewTxModal={() => {
+                  setEditingTx(null);
+                  setIsNewTxModalOpen(true);
+                }}
+                onOpenInstallmentModal={() => setIsInstallmentModalOpen(true)}
+              />
+            )}
+          </section>
         ) : (
-          /* Live Tracker View */
+          /* Overview View (Summary, Cards & Analytics Only — No Transaction List) */
           <>
             {/* 1. Due Date Alert Banner */}
             <section aria-label="Due Alerts">
@@ -1820,28 +1880,6 @@ export default function App() {
                 transactions={transactions}
                 installmentCount={installmentCount}
                 totalInstallmentMonthly={totalInstallmentMonthly}
-                onOpenInstallmentModal={() => setIsInstallmentModalOpen(true)}
-              />
-            </section>
-
-            {/* 4. Transactions List & Filter */}
-            <section aria-label="Transaction Records">
-              <TransactionList
-                transactions={transactions}
-                cards={cards}
-                selectedCardId={selectedCardId}
-                availableMonths={availableMonths}
-                currentMonth={currentMonth}
-                onTogglePaid={handleTogglePaid}
-                onEditTransaction={(tx) => {
-                  setEditingTx(tx);
-                  setIsNewTxModalOpen(true);
-                }}
-                onDeleteTransaction={handleDeleteTransaction}
-                onOpenNewTxModal={() => {
-                  setEditingTx(null);
-                  setIsNewTxModalOpen(true);
-                }}
                 onOpenInstallmentModal={() => setIsInstallmentModalOpen(true)}
               />
             </section>
@@ -1908,7 +1946,8 @@ export default function App() {
         cards={cards}
         onSelectMonth={(m) => {
           setCurrentMonth(m);
-          setActiveTab('tracker');
+          setInspectedMonthTrigger({ month: m, triggerId: Date.now() });
+          setActiveTab('records');
           showToast(`เปิดดูรายการรอบบิล ${formatThaiMonth(m)}`);
         }}
         onTogglePaid={handleTogglePaid}

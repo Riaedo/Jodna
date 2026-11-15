@@ -40,6 +40,7 @@ interface TransactionListProps {
   selectedCardId: string | null;
   availableMonths?: string[];
   currentMonth?: string;
+  inspectedMonthTrigger?: { month: string; triggerId: number } | null;
   onTogglePaid: (transactionId: string) => void;
   onEditTransaction: (tx: Transaction) => void;
   onDeleteTransaction: (tx: Transaction) => void;
@@ -54,6 +55,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   selectedCardId,
   availableMonths,
   currentMonth,
+  inspectedMonthTrigger,
   onTogglePaid,
   onEditTransaction,
   onDeleteTransaction,
@@ -62,10 +64,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   onOpenExportModal,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [monthFilter, setMonthFilter] = useState<string>('all');
+  const [monthFilter, setMonthFilter] = useState<string>(() => inspectedMonthTrigger?.month || 'all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [tagFilter, setTagFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('pending');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [cardFilter, setCardFilter] = useState<string>(selectedCardId || 'all');
 
   // Filter out future installments that belong to cycles after current month and haven't passed cutoff date
@@ -96,10 +98,16 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
   // Sync card filter if selectedCardId changes
   React.useEffect(() => {
-    if (selectedCardId) {
-      setCardFilter(selectedCardId);
-    }
+    setCardFilter(selectedCardId || 'all');
   }, [selectedCardId]);
+
+  // Sync month filter when navigating from Historical Dashboard or Installment Plans Modal
+  React.useEffect(() => {
+    if (inspectedMonthTrigger?.month) {
+      setMonthFilter(inspectedMonthTrigger.month);
+      setStatusFilter('all');
+    }
+  }, [inspectedMonthTrigger]);
 
   const cardMap = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
 
@@ -409,19 +417,19 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             return (
               <div
                 key={tx.id}
-                className="group p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition flex items-center justify-between gap-3"
+                className="group p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
               >
                 {/* Left: Icon, Details */}
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                   <div
                     className={`w-10 h-10 rounded-xl ${catInfo.bg} flex items-center justify-center shrink-0 border border-white/5`}
                   >
                     {renderCategoryIcon(tx.category)}
                   </div>
 
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-sm font-semibold text-white truncate max-w-[200px] sm:max-w-md">
+                      <h4 className="text-sm font-semibold text-white break-words sm:truncate sm:max-w-md">
                         {tx.title}
                       </h4>
                       {tx.isInstallment && (
@@ -497,8 +505,8 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                 </div>
 
                 {/* Right: Amount & Status & Actions */}
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-right">
+                <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pt-2 sm:pt-0 border-t border-slate-800/60 sm:border-t-0 shrink-0">
+                  <div className="text-left sm:text-right">
                     <div className="text-base sm:text-lg font-bold text-white tracking-tight">
                       {formatThaiCurrency(chargeAmount)}
                     </div>
@@ -509,48 +517,52 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                     )}
                   </div>
 
-                  {/* Toggle Paid Button */}
-                  <button
-                    type="button"
-                    onClick={() => onTogglePaid(tx.id)}
-                    className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border transition flex items-center gap-1 cursor-pointer ${
-                      tx.isPaid
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
-                        : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-                    }`}
-                    title={tx.isPaid ? 'คลิกเพื่อเปลี่ยนเป็นยังไม่ชำระ' : 'คลิกเพื่อเปลี่ยนเป็นชำระแล้ว'}
-                  >
-                    {tx.isPaid ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="hidden sm:inline">ชำระแล้ว</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        <span className="hidden sm:inline">รอชำระ</span>
-                      </>
-                    )}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {/* Toggle Paid Button */}
+                    <button
+                      type="button"
+                      onClick={() => onTogglePaid(tx.id)}
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border transition flex items-center gap-1 cursor-pointer ${
+                        tx.isPaid
+                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20'
+                          : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                      }`}
+                      title={tx.isPaid ? 'คลิกเพื่อเปลี่ยนเป็นยังไม่ชำระ' : 'คลิกเพื่อเปลี่ยนเป็นชำระแล้ว'}
+                    >
+                      {tx.isPaid ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>ชำระแล้ว</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="w-3.5 h-3.5 text-slate-400" />
+                          <span>รอชำระ</span>
+                        </>
+                      )}
+                    </button>
 
-                  {/* Actions (Edit / Delete) */}
-                  <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition">
-                    <button
-                      type="button"
-                      onClick={() => onEditTransaction(tx)}
-                      className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition cursor-pointer"
-                      title="แก้ไข"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteTransaction(tx)}
-                      className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition cursor-pointer"
-                      title="ลบรายการ"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {/* Actions (Edit / Delete) */}
+                    <div className="flex items-center gap-1 opacity-90 sm:opacity-75 group-hover:opacity-100 transition">
+                      <button
+                        type="button"
+                        onClick={() => onEditTransaction(tx)}
+                        className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                        title="แก้ไข"
+                        aria-label={`แก้ไขรายการ ${tx.title}`}
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteTransaction(tx)}
+                        className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                        title="ลบรายการ"
+                        aria-label={`ลบรายการ ${tx.title}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

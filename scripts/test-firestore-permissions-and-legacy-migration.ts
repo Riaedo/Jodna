@@ -395,7 +395,10 @@ assert.ok(rulesSrc.includes('affectedKeys().hasOnly(creditCardAllowedKeys())'), 
 assert.ok(rulesSrc.includes('affectedKeys().hasOnly(transactionAllowedKeys())'), 'Transaction update shadow-field guard');
 assert.ok(rulesSrc.includes("bgPosition.keys().hasOnly(['x', 'y', 'zoom'])"), 'Nested bgPosition key guard');
 assert.ok(rulesSrc.includes('data.tags.size() <= 10 && (data.tags.size() == 0 || (data.tags[0] is string'), 'Pillar 5 array element guard');
-assert.ok(rulesSrc.includes("allow list: if isOwner(userId) && existing().userId == userId;"), 'Pillar 8 Query Enforcer on list');
+assert.ok(!rulesSrc.includes('allow list: if isOwner(userId) && existing().userId == userId;'), 'Legacy-blocking static query filter removed from subcollection allow list');
+const listMatches = rulesSrc.match(/allow list: if isOwner\(userId\) && isValidId\(userId\);/g) || [];
+assert.strictEqual(listMatches.length, 2, 'Both cards and transactions enforce isOwner(userId) && isValidId(userId) on list');
+assert.ok(!rulesSrc.includes('match /{path=**}/'), 'No collectionGroup wildcard rules that could bypass tenant isolation');
 
 // Legacy compatibility checks in rules & blueprint
 assert.ok(rulesSrc.includes('data.totalInstallments <= 240'), 'Rules raise totalInstallments cap to 240');
@@ -421,4 +424,72 @@ assert.strictEqual(
   'ai-studio-creditcardrecord-d130ca53-bac9-4d31-b18a-c5ec1ec9582c'
 );
 console.log('✅ PASS: Security rules, blueprint limits, and Firebase Project/DB config preserved & verified');
+
+// ------------------------------------------------------------------
+// PART 6: UID Isolation & Legacy Document Readability Simulation
+// ------------------------------------------------------------------
+console.log('\n--- Part 6: Account A vs Account B Isolation & Legacy Readability ---');
+const isSignedInRule = (authUid: string | null) => authUid !== null;
+const isValidIdRule = (id: string) => typeof id === 'string' && id.length <= 128 && /^[a-zA-Z0-9_\-]+$/.test(id);
+const isOwnerRule = (authUid: string | null, userId: string) => isSignedInRule(authUid) && authUid === userId;
+
+// Mirrors firestore.rules: allow list: if isOwner(userId) && isValidId(userId);
+const canListUserSubcollection = (
+  authUid: string | null,
+  pathUserId: string,
+  _docsInSubcollection: Array<Record<string, any>>
+) => isOwnerRule(authUid, pathUserId) && isValidIdRule(pathUserId);
+
+// Mirrors firestore.rules: allow get: if isOwner(userId) && isValidId(docId);
+const canGetUserSubcollectionDoc = (authUid: string | null, pathUserId: string, docId: string) =>
+  isOwnerRule(authUid, pathUserId) && isValidIdRule(docId);
+
+const accountAUid = 'uid_Account_A_Owner';
+const accountBUid = 'uid_Account_B_Other';
+
+// Legacy card & transaction docs WITHOUT `userId` field in document body
+const legacyDocsWithoutUserId = [
+  { id: 'legacy_card_1', name: 'Legacy Card', bank: 'KBank', billingCutoffDay: 20, paymentDueDay: 5 },
+  { id: 'legacy_tx_1', cardId: 'legacy_card_1', date: '2025-11-01', title: 'Old Lunch', amount: 120, billingCycleMonth: '2025-11' },
+];
+
+// 1. Account A reads/lists own subcollections (including legacy docs missing `userId`) -> ALLOWED
+assert.strictEqual(
+  canListUserSubcollection(accountAUid, accountAUid, legacyDocsWithoutUserId),
+  true,
+  'Account A can list own cards/transactions including legacy docs without userId field'
+);
+assert.strictEqual(
+  canGetUserSubcollectionDoc(accountAUid, accountAUid, 'legacy_card_1'),
+  true,
+  'Account A can get own legacy document'
+);
+
+// 2. Account B attempts to list/get Account A's cards or transactions -> DENIED
+assert.strictEqual(
+  canListUserSubcollection(accountBUid, accountAUid, legacyDocsWithoutUserId),
+  false,
+  'Account B CANNOT list Account A cards/transactions'
+);
+assert.strictEqual(
+  canGetUserSubcollectionDoc(accountBUid, accountAUid, 'legacy_card_1'),
+  false,
+  'Account B CANNOT get Account A card/transaction'
+);
+
+// 3. Unauthenticated request -> DENIED
+assert.strictEqual(
+  canListUserSubcollection(null, accountAUid, legacyDocsWithoutUserId),
+  false,
+  'Unauthenticated client CANNOT list cards/transactions'
+);
+
+// 4. Verify client queries do NOT filter by where('userId') (which would hide legacy docs missing userId)
+const firebaseServiceSrc = fs.readFileSync(path.resolve('src/services/firebase.ts'), 'utf8');
+assert.ok(
+  firebaseServiceSrc.includes("collection(db, 'users', userId, 'cards')") &&
+    firebaseServiceSrc.includes("collection(db, 'users', userId, 'transactions')"),
+  'Client queries user-scoped subcollections directly so legacy docs missing userId remain visible'
+);
+console.log('✅ PASS: Account A reads own & legacy docs; Account B & unauthenticated strictly denied');
 console.log('\n🎉 ALL PERMISSION ROOT-CAUSE & LEGACY COMPATIBILITY TESTS PASSED!');

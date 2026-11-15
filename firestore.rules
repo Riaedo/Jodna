@@ -189,7 +189,7 @@ service cloud.firestore {
       // User's Credit Cards
       match /cards/{cardId} {
         allow get: if isOwner(userId) && isValidId(cardId);
-        allow list: if isOwner(userId) && existing().userId == userId;
+        allow list: if isOwner(userId) && isValidId(userId);
         allow create: if isOwner(userId) && isValidId(cardId)
           && incoming().id == cardId
           && incoming().keys().hasAll(['id', 'userId', 'name', 'bank', 'billingCutoffDay', 'paymentDueDay'])
@@ -212,7 +212,7 @@ service cloud.firestore {
       // User's Transactions
       match /transactions/{transactionId} {
         allow get: if isOwner(userId) && isValidId(transactionId);
-        allow list: if isOwner(userId) && existing().userId == userId;
+        allow list: if isOwner(userId) && isValidId(userId);
         allow create: if isOwner(userId) && isValidId(transactionId)
           && incoming().id == transactionId
           && incoming().keys().hasAll(['id', 'userId', 'cardId', 'date', 'title', 'amount', 'billingCycleMonth'])
