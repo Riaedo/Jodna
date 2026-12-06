@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CreditCard, CardDueStatus } from '../types';
+import { CreditCard, CardDueStatus, CardMonthlyBillingDetail } from '../types';
 import {
   formatThaiCurrency,
   calculateCardCutoffAlertStatus,
@@ -23,6 +23,7 @@ import { ReorderCardsModal } from './ReorderCardsModal';
 interface CardSliderProps {
   cards: CreditCard[];
   dueStatuses: CardDueStatus[];
+  cardBillingDetails?: CardMonthlyBillingDetail[];
   selectedCardId: string | null;
   onSelectCard: (cardId: string | null) => void;
   onOpenAddCard: () => void;
@@ -34,6 +35,7 @@ interface CardSliderProps {
 export const CardSlider: React.FC<CardSliderProps> = ({
   cards,
   dueStatuses,
+  cardBillingDetails,
   selectedCardId,
   onSelectCard,
   onOpenAddCard,
@@ -122,9 +124,18 @@ export const CardSlider: React.FC<CardSliderProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 min-[1200px]:grid-cols-5 gap-2.5 sm:gap-3">
         {cards.map((card, idx) => {
           const status = dueStatuses.find((s) => s.card.id === card.id);
+          const billingDetail = cardBillingDetails?.find((d) => d.card.id === card.id);
           const cutoffAlert = calculateCardCutoffAlertStatus(card);
           const isSelected = selectedCardId === card.id;
-          const cycleSpend = status?.cycleAmount || 0;
+          const isPaid = billingDetail
+            ? billingDetail.isPaid
+            : Boolean(status?.isPaid);
+          // Single Source of Truth: show remaining unpaid balance (0 when fully paid, or only new unpaid txs)
+          const cycleSpend = billingDetail
+            ? billingDetail.totalPending
+            : status
+            ? (status.isPaid ? 0 : (status.pendingAmount ?? status.cycleAmount ?? 0))
+            : 0;
           const limitUsedPct = card.creditLimit > 0
             ? Math.min(100, Math.round((cycleSpend / card.creditLimit) * 100))
             : 0;
@@ -218,7 +229,7 @@ export const CardSlider: React.FC<CardSliderProps> = ({
                       {status ? (
                         <span
                           className={`text-[8.5px] font-semibold px-1 py-0.5 rounded inline-flex items-center gap-0.5 max-w-full truncate tabular-nums ${
-                            status.isPaid
+                            isPaid
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                               : status.severity === 'overdue'
                               ? 'bg-rose-500/30 text-rose-200 border border-rose-500/40'
@@ -227,7 +238,7 @@ export const CardSlider: React.FC<CardSliderProps> = ({
                               : 'bg-white/10 text-slate-200 border border-white/10'
                           }`}
                         >
-                          {status.isPaid ? (
+                          {isPaid ? (
                             <>
                               <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400 shrink-0" />
                               <span className="truncate">ชำระแล้ว</span>

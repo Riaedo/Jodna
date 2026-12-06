@@ -149,10 +149,10 @@ assert.ok(
   'Subscriptions must expose onError callback to App.tsx'
 );
 
-const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
-assert.ok(appSrc.includes('handleSnapshotFailure'), 'App.tsx must wire onError into Firestore subscriptions');
-assert.ok(appSrc.includes('setSyncErrorDetail'), 'App.tsx must surface real error details to AuthContext');
-assert.ok(appSrc.includes('forceRetryNow: true'), 'App.tsx must support immediate retry on reconnect & manual retry');
+const cloudSyncSrc = fs.readFileSync(path.resolve('src/hooks/useCloudSync.ts'), 'utf8');
+assert.ok(cloudSyncSrc.includes('handleSnapshotFailure'), 'useCloudSync.ts must wire onError into Firestore subscriptions');
+assert.ok(cloudSyncSrc.includes('setSyncErrorDetail'), 'useCloudSync.ts must surface real error details to AuthContext');
+assert.ok(cloudSyncSrc.includes('forceRetryNow: true'), 'useCloudSync.ts must support immediate retry on reconnect & manual retry');
 
 const userAuthSrc = fs.readFileSync(path.resolve('src/components/UserAuthButton.tsx'), 'utf8');
 assert.ok(userAuthSrc.includes('syncErrorDetail'), 'UserAuthButton must render inspectable error reason');

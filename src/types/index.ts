@@ -57,7 +57,9 @@ export interface CardDueStatus {
   cutoffDate: string; // YYYY-MM-DD
   daysRemaining: number;
   severity: AlertSeverity;
-  cycleAmount: number;
+  cycleAmount: number; // Remaining unpaid amount due for the cycle (0 when paid)
+  pendingAmount?: number; // Explicit remaining unpaid amount due for the cycle
+  totalSpent?: number; // Total billed spending in the cycle (paid + unpaid)
   isPaid: boolean;
   cycleMonth: string; // YYYY-MM
 }

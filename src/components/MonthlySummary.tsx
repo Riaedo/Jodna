@@ -1,5 +1,11 @@
 import React, { useMemo } from 'react';
-import { MonthlyStats, CreditCard, Transaction, TransactionCategory } from '../types';
+import {
+  MonthlyStats,
+  CreditCard,
+  Transaction,
+  TransactionCategory,
+  CardMonthlyBillingDetail,
+} from '../types';
 import {
   formatThaiCurrency,
   formatThaiMonth,
@@ -29,6 +35,7 @@ interface MonthlySummaryProps {
   onChangeMonth: (month: string) => void;
   stats: MonthlyStats;
   cards: CreditCard[];
+  cardBillingDetails?: CardMonthlyBillingDetail[];
   transactions: Transaction[];
   installmentCount: number;
   totalInstallmentMonthly: number;
@@ -47,6 +54,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
   onChangeMonth,
   stats,
   cards,
+  cardBillingDetails: externalCardBillingDetails,
   transactions,
   installmentCount,
   totalInstallmentMonthly,
@@ -58,10 +66,13 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
   onMarkCardPaid,
   onUnmarkCardPaid,
 }) => {
-  // Compute detailed per-card billing breakdown based on each card's cutoff day
+  // Reuse shared Single Source of Truth per-card billing breakdown when provided
   const cardBillingDetails = useMemo(() => {
-    return getMonthlyCardBillingDetails(cards, transactions, currentMonth);
-  }, [cards, transactions, currentMonth]);
+    return (
+      externalCardBillingDetails ??
+      getMonthlyCardBillingDetails(cards, transactions, currentMonth)
+    );
+  }, [externalCardBillingDetails, cards, transactions, currentMonth]);
 
   // Compute Top 5 most frequently used transaction items strictly within the selected billing cycle
   const topFrequentItems = useMemo(() => {

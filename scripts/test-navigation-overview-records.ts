@@ -130,6 +130,14 @@ assert.strictEqual(stats.totalPending, 120);
 const due = calculateCardDueStatus(sampleCards[0], sampleTxs, new Date('2026-11-15T00:00:00Z'));
 assert.strictEqual(due.card.id, 'c1');
 
-assert.ok(appSrc.includes('subscribeUserCards') && appSrc.includes('subscribeUserTransactions') && appSrc.includes('processSyncQueue'), 'Firestore & Offline Sync Queue hooks remain untouched');
+const cloudSyncSrc = fs.readFileSync(path.resolve('src/hooks/useCloudSync.ts'), 'utf8');
+assert.ok(
+  appSrc.includes('useCloudSync') &&
+    appSrc.includes('useCloudFirestoreSync') &&
+    cloudSyncSrc.includes('subscribeUserCards') &&
+    cloudSyncSrc.includes('subscribeUserTransactions') &&
+    cloudSyncSrc.includes('processSyncQueue'),
+  'Firestore & Offline Sync Queue hooks remain untouched'
+);
 console.log('✅ PASS: Summary calculations, Firestore sync, LocalStorage & Offline Sync Queue preserved');
 console.log('\n🎉 ALL NAVIGATION SEPARATION TESTS PASSED!');

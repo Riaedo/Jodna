@@ -34,10 +34,15 @@ export const DueAlertBanner: React.FC<DueAlertBannerProps> = ({
   >(typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported');
   const [testNotificationSent, setTestNotificationSent] = useState(false);
 
-  // Filter urgent cards: overdue, critical (<=3 days), warning (<=7 days)
-  const urgentCards = dueStatuses.filter(
-    (s) => !s.isPaid && (s.severity === 'overdue' || s.severity === 'critical' || s.severity === 'warning')
-  );
+  // Filter urgent cards: unpaid with remaining balance due and overdue, critical (<=3 days), or warning (<=7 days)
+  const urgentCards = dueStatuses.filter((s) => {
+    const remaining = s.pendingAmount ?? s.cycleAmount;
+    return (
+      !s.isPaid &&
+      remaining > 0 &&
+      (s.severity === 'overdue' || s.severity === 'critical' || s.severity === 'warning')
+    );
+  });
 
   // Calculate cards nearing cutoff (0 to 3 days before billing cycle cutoff)
   const cutoffAlerts = useMemo(() => {
@@ -56,7 +61,7 @@ export const DueAlertBanner: React.FC<DueAlertBannerProps> = ({
         const urgent = urgentCards[0];
         let msg = '';
         if (urgent) {
-          msg = `เตือนกำหนดชำระ: ${urgent.card.name} ยอด ${formatThaiCurrency(urgent.cycleAmount)} ครบกำหนด ${formatThaiDate(urgent.nextDueDate)}`;
+          msg = `เตือนกำหนดชำระ: ${urgent.card.name} ยอด ${formatThaiCurrency(urgent.pendingAmount ?? urgent.cycleAmount)} ครบกำหนด ${formatThaiDate(urgent.nextDueDate)}`;
         } else if (cutoffAlerts.length > 0) {
           msg = `เตือนวันตัดรอบบิล: ${cutoffAlerts[0].card.name} (${cutoffAlerts[0].alert.label})`;
         } else {
@@ -174,7 +179,7 @@ export const DueAlertBanner: React.FC<DueAlertBannerProps> = ({
                   <div className="flex items-center justify-between gap-1.5 min-w-0">
                     <div className="flex items-baseline gap-1.5 min-w-0 flex-1 overflow-hidden">
                       <span className="text-xs font-bold text-white tracking-tight tabular-nums whitespace-nowrap shrink-0">
-                        {formatThaiCurrency(status.cycleAmount)}
+                        {formatThaiCurrency(status.pendingAmount ?? status.cycleAmount)}
                       </span>
                       <span className="text-[9.5px] text-rose-300/90 truncate tabular-nums">
                         กำหนด {formatThaiDate(status.nextDueDate)} · {formatThaiMonth(status.cycleMonth)}
