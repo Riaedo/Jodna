@@ -97,9 +97,9 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({
   const displayedSlices = showAllCategories ? slices : slices.slice(0, 6);
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3.5 h-full flex flex-col justify-between min-w-0 max-w-full overflow-hidden">
+    <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3 flex flex-col justify-between min-w-0 max-w-full overflow-hidden">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-800/60 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-800/60 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
             <PieIcon className="w-4 h-4" />
@@ -114,7 +114,7 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({
           <button
             type="button"
             onClick={() => onSelectCategory(null)}
-            className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 underline cursor-pointer"
+            className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 underline cursor-pointer shrink-0"
           >
             แสดงทั้งหมด
           </button>
@@ -122,138 +122,138 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({
       </div>
 
       {slices.length === 0 ? (
-        <div className="py-12 text-center text-xs text-slate-500 flex-1 flex items-center justify-center">
+        <div className="py-8 text-center text-xs text-slate-500 flex-1 flex items-center justify-center">
           ยังไม่มียอดค่าใช้จ่ายในรอบนี้
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-between gap-3">
-          {/* Top Section: SVG Pie/Donut Chart centered nicely on TOP */}
-          <div className="relative shrink-0 flex items-center justify-center py-1">
-            <svg
-              width="160"
-              height="160"
-              viewBox="0 0 160 160"
-              className="overflow-visible select-none"
-            >
-              <defs>
-                <filter id="pie-glow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="3" result="blur" />
-                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                </filter>
-              </defs>
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Left Side (~43% width): Compact SVG Pie/Donut Chart */}
+          <div className="w-[43%] max-w-[144px] sm:max-w-[168px] shrink-0 flex items-center justify-center">
+            <div className="relative w-full aspect-square flex items-center justify-center p-1">
+              <svg
+                viewBox="0 0 160 160"
+                className="w-full h-full overflow-visible select-none"
+              >
+                <defs>
+                  <filter id="pie-glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                  </filter>
+                </defs>
 
-              {slices.map((slice) => {
-                const isFocused =
-                  hoveredCategory === slice.category || selectedCategory === slice.category;
-                const isMuted =
-                  (hoveredCategory && hoveredCategory !== slice.category) ||
-                  (selectedCategory && selectedCategory !== slice.category);
+                {slices.map((slice) => {
+                  const isFocused =
+                    hoveredCategory === slice.category || selectedCategory === slice.category;
+                  const isMuted =
+                    (hoveredCategory && hoveredCategory !== slice.category) ||
+                    (selectedCategory && selectedCategory !== slice.category);
 
-                return (
-                  <path
-                    key={slice.category}
-                    d={slice.path}
-                    fill={slice.color}
-                    opacity={isMuted ? 0.35 : 1}
-                    transform={
-                      isFocused
-                        ? `scale(1.05) translate(${-(center * 0.05)}, ${-(center * 0.05)})`
-                        : undefined
-                    }
-                    className="transition-all duration-200 cursor-pointer hover:filter"
-                    onMouseEnter={() => setHoveredCategory(slice.category)}
-                    onMouseLeave={() => setHoveredCategory(null)}
-                    onClick={() => {
-                      if (onSelectCategory) {
-                        onSelectCategory(
-                          selectedCategory === slice.category ? null : slice.category
-                        );
+                  return (
+                    <path
+                      key={slice.category}
+                      d={slice.path}
+                      fill={slice.color}
+                      opacity={isMuted ? 0.35 : 1}
+                      transform={
+                        isFocused
+                          ? `scale(1.05) translate(${-(center * 0.05)}, ${-(center * 0.05)})`
+                          : undefined
                       }
-                    }}
-                  />
-                );
-              })}
-            </svg>
+                      className="transition-all duration-200 cursor-pointer hover:filter"
+                      onMouseEnter={() => setHoveredCategory(slice.category)}
+                      onMouseLeave={() => setHoveredCategory(null)}
+                      onClick={() => {
+                        if (onSelectCategory) {
+                          onSelectCategory(
+                            selectedCategory === slice.category ? null : slice.category
+                          );
+                        }
+                      }}
+                    />
+                  );
+                })}
+              </svg>
 
-            {/* Center Summary Label inside donut */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
-              {activeSliceInfo ? (
-                <>
-                  <span className="text-[10px] text-slate-400 truncate max-w-[76px]">
-                    {activeSliceInfo.label.split('&')[0]}
-                  </span>
-                  <span className="text-base font-bold text-white tracking-tight leading-tight">
-                    {activeSliceInfo.percentage}%
-                  </span>
-                  <span className="text-[10px] text-indigo-300 font-semibold truncate max-w-[78px]">
-                    {formatThaiCurrency(activeSliceInfo.amount)}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="text-[10px] text-slate-400">ยอดรวม</span>
-                  <span className="text-sm font-bold text-white tracking-tight leading-tight">
-                    {formatThaiCurrency(totalSpent)}
-                  </span>
-                  <span className="text-[9px] text-slate-500">
-                    {slices.length} หมวดหมู่
-                  </span>
-                </>
-              )}
+              {/* Center Summary Label inside donut */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-3">
+                {activeSliceInfo ? (
+                  <>
+                    <span className="text-[9px] sm:text-[10px] text-slate-400 truncate max-w-[64px] sm:max-w-[82px] leading-tight">
+                      {activeSliceInfo.label.split('&')[0]}
+                    </span>
+                    <span className="text-sm sm:text-base font-bold text-white tracking-tight leading-tight tabular-nums">
+                      {activeSliceInfo.percentage}%
+                    </span>
+                    <span className="text-[9px] sm:text-[10px] text-indigo-300 font-semibold truncate max-w-[68px] sm:max-w-[84px] leading-tight tabular-nums">
+                      {formatThaiCurrency(activeSliceInfo.amount)}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[9px] sm:text-[10px] text-slate-400 leading-tight">
+                      ยอดรวม
+                    </span>
+                    <span className="text-[11px] sm:text-sm font-bold text-white tracking-tight leading-tight truncate max-w-[70px] sm:max-w-[86px] tabular-nums">
+                      {formatThaiCurrency(totalSpent)}
+                    </span>
+                    <span className="text-[8.5px] sm:text-[9.5px] text-slate-500 leading-tight">
+                      {slices.length} หมวดหมู่
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Bottom Section: Category Text & Numbers laid out UNDERNEATH the pie chart */}
-          <div className="w-full space-y-1.5 pt-1">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 w-full">
-              {displayedSlices.map((slice) => {
-                const isSelected = selectedCategory === slice.category;
-                const isHovered = hoveredCategory === slice.category;
+          {/* Right Side (flex-1 min-w-0): Sleek Compact Vertical List of Category Items */}
+          <div className="flex-1 min-w-0 flex flex-col gap-1">
+            {displayedSlices.map((slice) => {
+              const isSelected = selectedCategory === slice.category;
+              const isHovered = hoveredCategory === slice.category;
 
-                return (
-                  <div
-                    key={slice.category}
-                    onMouseEnter={() => setHoveredCategory(slice.category)}
-                    onMouseLeave={() => setHoveredCategory(null)}
-                    onClick={() => {
-                      if (onSelectCategory) {
-                        onSelectCategory(isSelected ? null : slice.category);
-                      }
-                    }}
-                    className={`flex items-center justify-between p-1.5 px-2 rounded-xl text-xs transition cursor-pointer border min-w-0 ${
-                      isSelected || isHovered
-                        ? 'bg-slate-800 border-indigo-500/40 text-white shadow-sm'
-                        : 'bg-slate-800/40 border-slate-800 hover:border-slate-700 hover:bg-slate-800/70 text-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0 shadow-sm"
-                        style={{ backgroundColor: slice.color }}
-                      />
-                      <span className="truncate text-[11px] font-medium" title={slice.label}>
-                        {slice.label.split('&')[0]}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0 ml-1">
-                      <span className="text-[10px] font-semibold text-slate-400">
-                        {slice.percentage}%
-                      </span>
-                      <span className="font-semibold text-white text-[11px]">
-                        {formatThaiCurrency(slice.amount)}
-                      </span>
-                    </div>
+              return (
+                <div
+                  key={slice.category}
+                  onMouseEnter={() => setHoveredCategory(slice.category)}
+                  onMouseLeave={() => setHoveredCategory(null)}
+                  onClick={() => {
+                    if (onSelectCategory) {
+                      onSelectCategory(isSelected ? null : slice.category);
+                    }
+                  }}
+                  className={`flex items-center justify-between gap-1 py-1 px-2 rounded-lg text-[10px] leading-tight transition cursor-pointer border min-w-0 ${
+                    isSelected || isHovered
+                      ? 'bg-slate-800 border-indigo-500/40 text-white shadow-sm'
+                      : 'bg-slate-800/40 border-slate-800 hover:border-slate-700 hover:bg-slate-800/70 text-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0 shadow-sm"
+                      style={{ backgroundColor: slice.color }}
+                    />
+                    <span className="truncate text-[10px] font-medium leading-tight" title={slice.label}>
+                      {slice.label.split('&')[0]}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                    <span className="text-[10px] font-semibold text-slate-400 whitespace-nowrap leading-tight">
+                      {slice.percentage}%
+                    </span>
+                    <span className="text-[10px] font-semibold text-white whitespace-nowrap leading-tight">
+                      {formatThaiCurrency(slice.amount)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
 
             {slices.length > 6 && (
               <button
                 type="button"
                 onClick={() => setShowAllCategories(!showAllCategories)}
-                className="w-full text-center text-[10px] text-indigo-400 hover:text-indigo-300 pt-1 flex items-center justify-center gap-1 cursor-pointer"
+                className="w-full text-center text-[10px] text-indigo-400 hover:text-indigo-300 pt-0.5 flex items-center justify-center gap-1 cursor-pointer"
               >
                 <span>
                   {showAllCategories

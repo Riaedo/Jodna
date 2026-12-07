@@ -21,11 +21,10 @@ import {
   Layers,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   TrendingUp,
-  Calendar,
   CreditCard as CardIcon,
   Check,
-  Info,
   BarChart2,
 } from 'lucide-react';
 
@@ -97,70 +96,42 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
   return (
     <div className="space-y-4 min-w-0 max-w-full">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
-            <PieChart className="w-5 h-5" />
+          <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
+            <PieChart className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg font-bold text-white tracking-tight">สรุปยอดใช้จ่ายรายเดือน</h2>
-              <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
-                คำนวณตามวันตัดรอบบิล
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              รวมยอดตามรอบบิลของแต่ละบัตรเครดิต ประจำรอบเดือน {formatThaiMonth(currentMonth)}
-            </p>
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">สรุปยอดใช้จ่ายรายเดือน</h2>
+            <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+              คำนวณตามวันตัดรอบบิล
+            </span>
           </div>
         </div>
 
-        {/* Action Buttons: Month Picker & "Mark as Paid for this Month" */}
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto max-w-full">
-          {/* Quick Pay Month Button */}
-          {stats.totalPending > 0 && onMarkMonthPaid && (
-            <button
-              type="button"
-              onClick={() => onMarkMonthPaid(currentMonth)}
-              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-emerald-950/40 border border-emerald-400/30 transition-all active:scale-95 cursor-pointer"
-              title="บันทึกว่าจ่ายยอดรอบเดือนนี้แล้วทั้งหมด"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-200" />
-              <span>จ่ายแล้วในรอบนี้ ({formatThaiCurrency(stats.totalPending)})</span>
-            </button>
-          )}
+        {/* Ultra-Compact Month Picker Pill */}
+        <div className="inline-flex items-center gap-0.5 bg-slate-900 border border-slate-800 rounded-lg py-1 px-1.5 w-fit self-start sm:self-auto max-w-full min-w-0">
+          <button
+            type="button"
+            onClick={handlePrevMonth}
+            disabled={currentIndex >= availableMonths.length - 1}
+            className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer shrink-0"
+            title="เดือนก่อนหน้า"
+            aria-label="เดือนก่อนหน้า"
+          >
+            <ChevronLeft className="w-3 h-3" />
+          </button>
 
-          {isAllMonthPaid && onUnmarkMonthPaid && (
-            <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5 rounded-xl">
-              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="text-xs font-semibold text-emerald-300">ชำระครบแล้ว</span>
-              <button
-                type="button"
-                onClick={() => onUnmarkMonthPaid(currentMonth)}
-                className="text-[10px] text-slate-400 hover:text-rose-400 hover:underline ml-1 cursor-pointer"
-                title="ยกเลิกสถานะชำระแล้วของเดือนนี้"
-              >
-                (ยกเลิก)
-              </button>
-            </div>
-          )}
-
-          {/* Month Picker Control */}
-          <div className="flex items-center gap-1 sm:gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1 max-w-full min-w-0">
-            <button
-              type="button"
-              onClick={handlePrevMonth}
-              disabled={currentIndex >= availableMonths.length - 1}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer shrink-0"
-              title="เดือนก่อนหน้า"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
+          <div className="relative inline-flex items-center gap-1 px-1.5 py-0.5 rounded focus-within:ring-1 focus-within:ring-indigo-500/60 min-w-0">
+            <span className="text-xs font-semibold text-slate-200 whitespace-nowrap leading-none pointer-events-none select-none">
+              {formatThaiMonth(currentMonth)}
+            </span>
+            <ChevronDown className="w-3 h-3 text-slate-400 shrink-0 pointer-events-none" />
             <select
+              aria-label="เลือกเดือนรอบบิล"
               value={currentMonth}
               onChange={(e) => onChangeMonth(e.target.value)}
-              className="bg-transparent text-sm font-semibold text-slate-200 focus:outline-none px-1.5 sm:px-2 py-1 cursor-pointer min-w-0 max-w-full"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             >
               {availableMonths.map((m) => (
                 <option key={m} value={m} className="bg-slate-900 text-slate-200">
@@ -168,33 +139,30 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                 </option>
               ))}
             </select>
-
-            <button
-              type="button"
-              onClick={handleNextMonth}
-              disabled={currentIndex <= 0}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer"
-              title="เดือนถัดไป"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
           </div>
+
+          <button
+            type="button"
+            onClick={handleNextMonth}
+            disabled={currentIndex <= 0}
+            className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer shrink-0"
+            title="เดือนถัดไป"
+            aria-label="เดือนถัดไป"
+          >
+            <ChevronRight className="w-3 h-3" />
+          </button>
         </div>
       </div>
 
-      {/* Billing Cycle Calculation Explanation Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-900/70 border border-indigo-500/20 text-xs text-slate-300 backdrop-blur-sm">
-        <div className="flex items-start md:items-center gap-2">
-          <Calendar className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5 md:mt-0" />
-          <span>
-            <strong className="text-white font-semibold">การคำนวณรอบบิล:</strong> คำนวณจากวันตัดรอบบิลของแต่ละบัตร ({cards.length} ใบ) แล้วนำมารวมเป็นยอดเรียกเก็บประจำรอบเดือน {formatThaiMonth(currentMonth)}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 text-[11px] text-slate-400 pl-6 md:pl-0">
-          <Info className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-          <span>ยอดตรงตามใบแจ้งหนี้จริงของแต่ละธนาคาร</span>
-        </div>
-      </div>
+      {/* Category Pie Chart Summary (Placed above the 2x2 Summary Stat Cards) */}
+      <CategoryPieChart
+        categoryBreakdown={stats.categoryBreakdown}
+        totalSpent={stats.totalSpent}
+        selectedCategory={selectedCategory}
+        onSelectCategory={onSelectCategory}
+        title="สัดส่วนค่าใช้จ่ายตามหมวดหมู่"
+        subtitle={`รอบบิล ${formatThaiMonth(currentMonth)}`}
+      />
 
       {/* 4 Stat Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
@@ -228,9 +196,21 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px]">
             {stats.totalPending === 0 ? (
-              <span className="text-emerald-400 flex items-center gap-1 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> ชำระครบแล้ว
-              </span>
+              <div className="flex items-center justify-between gap-1 w-full">
+                <span className="text-emerald-400 flex items-center gap-1 font-medium">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> ชำระครบแล้ว
+                </span>
+                {isAllMonthPaid && onUnmarkMonthPaid && (
+                  <button
+                    type="button"
+                    onClick={() => onUnmarkMonthPaid(currentMonth)}
+                    className="text-[10px] text-slate-400 hover:text-rose-400 hover:underline cursor-pointer"
+                    title="ยกเลิกสถานะชำระแล้วของเดือนนี้"
+                  >
+                    (ยกเลิก)
+                  </button>
+                )}
+              </div>
             ) : (
               <>
                 <span className="text-slate-400">รอการชำระเงิน</span>
@@ -294,22 +274,8 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         </div>
       </div>
 
-      {/* Visual Breakdowns: Category & Card Share with Billing Cycles in Balanced Horizontal Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-stretch min-w-0">
-        {/* Category Pie Chart Summary (5 cols on large screens, balanced height) */}
-        <div className="lg:col-span-5 flex flex-col min-w-0">
-          <CategoryPieChart
-            categoryBreakdown={stats.categoryBreakdown}
-            totalSpent={stats.totalSpent}
-            selectedCategory={selectedCategory}
-            onSelectCategory={onSelectCategory}
-            title="สัดส่วนค่าใช้จ่ายตามหมวดหมู่"
-            subtitle={`รอบบิล ${formatThaiMonth(currentMonth)}`}
-          />
-        </div>
-
-        {/* Card Breakdown with Billing Cycles & Individual "จ่ายแล้ว" Buttons (7 cols on large screens) */}
-        <div className="lg:col-span-7 p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 flex flex-col justify-between h-full min-w-0 overflow-hidden">
+      {/* Card Breakdown with Billing Cycles & Individual "จ่ายแล้ว" Buttons */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
@@ -441,7 +407,6 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
               ยอดสุทธิ: {formatThaiCurrency(stats.totalSpent)}
             </span>
           </div>
-        </div>
       </div>
 
       {/* Top 5 Frequently Used Items in Selected Billing Cycle */}

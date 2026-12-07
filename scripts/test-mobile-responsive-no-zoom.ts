@@ -97,4 +97,23 @@ for (const item of layoutFiles) {
 assert.ok(indexCss.includes('.no-scrollbar'), 'src/index.css must define .no-scrollbar utility');
 console.log(`✓ 5. All ${layoutFiles.length} main view and chart components include mobile overflow & carousel guards`);
 
+// 6. Verify MonthlySummary & CategoryPieChart compact layout updates
+const summarySrc = read('src/components/MonthlySummary.tsx');
+assert.ok(!summarySrc.includes('จ่ายแล้วในรอบนี้'), 'MonthlySummary must remove green จ่ายแล้วในรอบนี้ pill button');
+assert.ok(!summarySrc.includes('รวมยอดตามรอบบิลของแต่ละบัตรเครดิต'), 'MonthlySummary must remove redundant subtitle below badge');
+assert.ok(!summarySrc.includes('การคำนวณรอบบิล:'), 'MonthlySummary must remove billing cycle info banner box');
+assert.ok(summarySrc.includes('w-fit') && summarySrc.includes('w-3 h-3'), 'MonthlySummary month selector must be ultra-compact with w-fit and w-3 h-3 icons');
+const pieIdx = summarySrc.indexOf('<CategoryPieChart');
+const statCardsIdx = summarySrc.indexOf('ยอดใช้จ่ายรวม');
+assert.ok(pieIdx > 0 && statCardsIdx > pieIdx, 'CategoryPieChart must be placed above the 2x2 summary stat cards grid');
+
+const pieSrc = read('src/components/CategoryPieChart.tsx');
+assert.ok(pieSrc.includes('flex items-center gap-3'), 'CategoryPieChart must use horizontal side-by-side layout');
+assert.ok(pieSrc.includes('flex-1 min-w-0 flex flex-col gap-1'), 'CategoryPieChart right list must use compact vertical gap-1 layout');
+assert.ok(
+  pieSrc.includes('py-1 px-2') && pieSrc.includes('text-[10px]') && pieSrc.includes('w-1.5 h-1.5') && pieSrc.includes('leading-tight'),
+  'CategoryPieChart legend items must use compact py-1 px-2 text-[10px] leading-tight and w-1.5 h-1.5 dots'
+);
+console.log('✓ 6. MonthlySummary & CategoryPieChart ultra-compact header, month selector, and category legend verified');
+
 console.log('\nALL MOBILE RESPONSIVENESS & NO-ZOOM CHECKS PASSED!');
