@@ -95,14 +95,14 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
   const isAllMonthPaid = stats.totalSpent > 0 && stats.totalPending === 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0 max-w-full">
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
             <PieChart className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-lg font-bold text-white tracking-tight">สรุปยอดใช้จ่ายรายเดือน</h2>
               <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
@@ -116,7 +116,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         </div>
 
         {/* Action Buttons: Month Picker & "Mark as Paid for this Month" */}
-        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto max-w-full">
           {/* Quick Pay Month Button */}
           {stats.totalPending > 0 && onMarkMonthPaid && (
             <button
@@ -146,12 +146,12 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
           )}
 
           {/* Month Picker Control */}
-          <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1">
+          <div className="flex items-center gap-1 sm:gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1 max-w-full min-w-0">
             <button
               type="button"
               onClick={handlePrevMonth}
               disabled={currentIndex >= availableMonths.length - 1}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer shrink-0"
               title="เดือนก่อนหน้า"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -160,7 +160,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
             <select
               value={currentMonth}
               onChange={(e) => onChangeMonth(e.target.value)}
-              className="bg-transparent text-sm font-semibold text-slate-200 focus:outline-none px-2 py-1 cursor-pointer"
+              className="bg-transparent text-sm font-semibold text-slate-200 focus:outline-none px-1.5 sm:px-2 py-1 cursor-pointer min-w-0 max-w-full"
             >
               {availableMonths.map((m) => (
                 <option key={m} value={m} className="bg-slate-900 text-slate-200">
@@ -197,39 +197,39 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
       </div>
 
       {/* 4 Stat Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         {/* Total Spend */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 transition">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">ยอดใช้จ่ายรวม</span>
-            <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 transition min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-1 text-slate-400 mb-2">
+            <span className="text-xs font-medium truncate">ยอดใช้จ่ายรวม</span>
+            <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-white tracking-tight truncate tabular-nums">
             {formatThaiCurrency(stats.totalSpent)}
           </div>
-          <div className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
-            <TrendingUp className="w-3 h-3 text-indigo-400" />
-            <span>รอบบิล {formatThaiMonth(currentMonth)}</span>
+          <div className="mt-2 flex items-center gap-1 text-[11px] text-slate-400 min-w-0">
+            <TrendingUp className="w-3 h-3 text-indigo-400 shrink-0" />
+            <span className="truncate">รอบบิล {formatThaiMonth(currentMonth)}</span>
           </div>
         </div>
 
         {/* Due / Pending */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 transition relative overflow-hidden group">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">ยอดที่ต้องชำระ (ค้างจ่าย)</span>
-            <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 transition relative min-w-0 overflow-hidden group">
+          <div className="flex items-center justify-between gap-1 text-slate-400 mb-2">
+            <span className="text-xs font-medium truncate">ยอดที่ต้องชำระ (ค้างจ่าย)</span>
+            <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 shrink-0">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-rose-300 tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-rose-300 tracking-tight truncate tabular-nums">
             {formatThaiCurrency(stats.totalPending)}
           </div>
-          <div className="mt-2 flex items-center justify-between gap-1 text-[11px]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px]">
             {stats.totalPending === 0 ? (
               <span className="text-emerald-400 flex items-center gap-1 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" /> ชำระครบแล้ว
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> ชำระครบแล้ว
               </span>
             ) : (
               <>
@@ -249,17 +249,17 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         </div>
 
         {/* Paid Amount */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 transition">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">ชำระแล้ว</span>
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 transition min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-1 text-slate-400 mb-2">
+            <span className="text-xs font-medium truncate">ชำระแล้ว</span>
+            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-emerald-400 tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-emerald-400 tracking-tight truncate tabular-nums">
             {formatThaiCurrency(stats.totalPaid)}
           </div>
-          <div className="mt-2 text-[11px] text-slate-400">
+          <div className="mt-2 text-[11px] text-slate-400 truncate">
             {stats.totalSpent > 0
               ? `ชำระแล้ว ${Math.round((stats.totalPaid / stats.totalSpent) * 100)}%`
               : 'ยังไม่มียอด'}
@@ -269,21 +269,21 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         {/* Installments in this month */}
         <div
           onClick={onOpenInstallmentModal}
-          className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-amber-500/40 hover:bg-slate-900/90 transition cursor-pointer group"
+          className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 hover:border-amber-500/40 hover:bg-slate-900/90 transition cursor-pointer group min-w-0 overflow-hidden"
           title="คลิกเพื่อดูตารางผ่อนชำระทุกรอบบิล"
         >
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium group-hover:text-amber-300 transition">
+          <div className="flex items-center justify-between gap-1 text-slate-400 mb-2">
+            <span className="text-xs font-medium group-hover:text-amber-300 transition truncate">
               ผ่อนชำระ 0% รอบนี้
             </span>
-            <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 group-hover:bg-amber-500/20 transition">
+            <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 group-hover:bg-amber-500/20 transition shrink-0">
               <Layers className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-amber-300 tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-amber-300 tracking-tight truncate tabular-nums">
             {formatThaiCurrency(totalInstallmentMonthly)}
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 flex items-center justify-between">
+          <div className="mt-2 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-1">
             <span>{installmentCount} รายการผ่อน</span>
             {onOpenInstallmentModal && (
               <span className="text-amber-400/90 hover:underline flex items-center gap-0.5 text-[10px] font-medium">
@@ -295,9 +295,9 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
       </div>
 
       {/* Visual Breakdowns: Category & Card Share with Billing Cycles in Balanced Horizontal Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-stretch min-w-0">
         {/* Category Pie Chart Summary (5 cols on large screens, balanced height) */}
-        <div className="lg:col-span-5 flex flex-col">
+        <div className="lg:col-span-5 flex flex-col min-w-0">
           <CategoryPieChart
             categoryBreakdown={stats.categoryBreakdown}
             totalSpent={stats.totalSpent}
@@ -309,14 +309,14 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         </div>
 
         {/* Card Breakdown with Billing Cycles & Individual "จ่ายแล้ว" Buttons (7 cols on large screens) */}
-        <div className="lg:col-span-7 p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 flex flex-col justify-between h-full">
-          <div>
-            <div className="flex items-center justify-between mb-1">
+        <div className="lg:col-span-7 p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 flex flex-col justify-between h-full min-w-0 overflow-hidden">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <CardIcon className="w-4 h-4 text-indigo-400" />
+                <CardIcon className="w-4 h-4 text-indigo-400 shrink-0" />
                 <span>ยอดใช้จ่ายแยกตามรอบตัดบิลแต่ละบัตร</span>
               </h3>
-              <span className="text-xs font-medium text-slate-400">
+              <span className="text-xs font-medium text-slate-400 shrink-0">
                 {cards.length} บัตร
               </span>
             </div>
@@ -340,7 +340,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                   return (
                     <div
                       key={card.id}
-                      className={`p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 hover:border-slate-600 transition flex flex-col justify-between gap-2 ${
+                      className={`p-3 rounded-xl bg-slate-800/50 border border-slate-700/60 hover:border-slate-600 transition flex flex-col justify-between gap-2 min-w-0 overflow-hidden ${
                         isOddLast ? 'sm:col-span-2' : ''
                       }`}
                     >
@@ -435,7 +435,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
           </div>
 
           {/* Bottom Summary Note */}
-          <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="mt-3 pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
             <span>รวมทุกรอบบิลบัตรเครดิต</span>
             <span className="font-semibold text-slate-200">
               ยอดสุทธิ: {formatThaiCurrency(stats.totalSpent)}
@@ -445,7 +445,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
       </div>
 
       {/* Top 5 Frequently Used Items in Selected Billing Cycle */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80">
+      <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800/80 min-w-0 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-3">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 shrink-0">

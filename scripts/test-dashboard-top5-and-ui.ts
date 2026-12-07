@@ -170,8 +170,9 @@ console.log('✅ PASS: Dynamic add and delete recalculates Top 5 immediately');
 console.log('\n--- Test 5: UI Component & Firebase Integrity Verification ---');
 const cardSliderSrc = fs.readFileSync(path.resolve('src/components/CardSlider.tsx'), 'utf8');
 assert.ok(
-  cardSliderSrc.includes('grid grid-cols-1 md:grid-cols-3 min-[1200px]:grid-cols-5'),
-  'CardSlider must use responsive 1/3/5 column grid (<768px, 768-1199px, >=1200px)'
+  cardSliderSrc.includes('flex overflow-x-auto snap-x snap-mandatory') &&
+    cardSliderSrc.includes('md:grid md:grid-cols-3 min-[1200px]:grid-cols-5'),
+  'CardSlider must use mobile horizontal snap carousel (<768px) and responsive 3/5 column grid on md+/1200px+'
 );
 assert.ok(
   cardSliderSrc.includes('w-full h-full flex flex-col justify-between min-w-0'),

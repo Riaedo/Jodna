@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { CreditCard, CardDueStatus, CardMonthlyBillingDetail } from '../types';
 import {
   formatThaiCurrency,
@@ -44,6 +44,90 @@ export const CardSlider: React.FC<CardSliderProps> = ({
   onReorderCards,
 }) => {
   const [isReorderModalOpen, setIsReorderModalOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const scrollRafRef = useRef<number | null>(null);
+
+  const safeActiveIndex = cards.length > 0 ? Math.min(activeIndex, cards.length - 1) : 0;
+
+  useEffect(() => {
+    if (cards.length === 0) {
+      setActiveIndex(0);
+    } else if (activeIndex >= cards.length) {
+      setActiveIndex(cards.length - 1);
+    }
+  }, [cards.length, activeIndex]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
+
+  const syncActiveIndexFromScroll = useCallback(() => {
+    const container = carouselRef.current;
+    if (!container || cards.length === 0) return;
+
+    if (container.scrollLeft <= 4) {
+      setActiveIndex(0);
+      return;
+    }
+
+    const maxScrollLeft = container.scrollWidth - container.clientWidth;
+    if (maxScrollLeft > 0 && container.scrollLeft >= maxScrollLeft - 4) {
+      setActiveIndex(cards.length - 1);
+      return;
+    }
+
+    const containerCenter = container.scrollLeft + container.clientWidth / 2;
+    let closestIdx = 0;
+    let minDistance = Number.POSITIVE_INFINITY;
+
+    for (let i = 0; i < cards.length; i += 1) {
+      const el = cardRefs.current[i];
+      if (!el) continue;
+      const itemCenter = el.offsetLeft + el.offsetWidth / 2;
+      const distance = Math.abs(itemCenter - containerCenter);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestIdx = i;
+      }
+    }
+
+    setActiveIndex(closestIdx);
+  }, [cards.length]);
+
+  const handleCarouselScroll = useCallback(() => {
+    if (scrollRafRef.current !== null) {
+      cancelAnimationFrame(scrollRafRef.current);
+    }
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      syncActiveIndexFromScroll();
+    });
+  }, [syncActiveIndexFromScroll]);
+
+  const scrollToCard = useCallback(
+    (index: number) => {
+      const container = carouselRef.current;
+      if (cards.length === 0) return;
+      const clamped = Math.max(0, Math.min(cards.length - 1, index));
+      const target = cardRefs.current[clamped];
+      setActiveIndex(clamped);
+      if (!container || !target) return;
+
+      const targetScrollLeft =
+        target.offsetLeft - (container.clientWidth - target.offsetWidth) / 2;
+      container.scrollTo({
+        left: Math.max(0, targetScrollLeft),
+        behavior: 'smooth',
+      });
+    },
+    [cards.length]
+  );
 
   // Quick move card left/right
   const handleQuickMove = (cardIndex: number, direction: -1 | 1, e: React.MouseEvent) => {
@@ -59,16 +143,16 @@ export const CardSlider: React.FC<CardSliderProps> = ({
   };
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5 min-w-0 max-w-full overflow-hidden">
       {/* Header Bar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">บัตรเครดิตของฉัน</h2>
           <span className="text-xs text-slate-400">({cards.length} ใบ)</span>
           {selectedCardId && (
             <button
               onClick={() => onSelectCard(null)}
-              className="text-xs text-indigo-400 hover:text-indigo-300 underline ml-2 cursor-pointer"
+              className="text-xs text-indigo-400 hover:text-indigo-300 underline ml-1 cursor-pointer"
             >
               ดูบัตรทั้งหมด
             </button>
@@ -121,7 +205,12 @@ export const CardSlider: React.FC<CardSliderProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 min-[1200px]:grid-cols-5 gap-2.5 sm:gap-3">
+        <div className="min-w-0 max-w-full overflow-hidden">
+          <div
+            ref={carouselRef}
+            onScroll={handleCarouselScroll}
+            className="relative flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar overscroll-x-contain [-webkit-overflow-scrolling:touch] md:grid md:grid-cols-3 min-[1200px]:grid-cols-5 md:gap-2.5 lg:gap-3 md:overflow-visible md:snap-none md:pb-0"
+          >
         {cards.map((card, idx) => {
           const status = dueStatuses.find((s) => s.card.id === card.id);
           const billingDetail = cardBillingDetails?.find((d) => d.card.id === card.id);
@@ -144,6 +233,12 @@ export const CardSlider: React.FC<CardSliderProps> = ({
           return (
             <div
               key={card.id}
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
+              className={`shrink-0 snap-center ${cards.length > 1 ? 'w-[88%]' : 'w-full'} md:w-auto md:shrink md:snap-align-none min-w-0 flex`}
+            >
+            <div
               onClick={() => onSelectCard(isSelected ? null : card.id)}
               className={`group relative w-full h-full flex flex-col justify-between min-w-0 rounded-xl p-2.5 cursor-pointer transition-all duration-200 border overflow-hidden ${
                 isSelected
@@ -350,8 +445,65 @@ export const CardSlider: React.FC<CardSliderProps> = ({
                 )}
               </div>
             </div>
+            </div>
           );
         })}
+          </div>
+
+          {/* Mobile Carousel Single-Row Controls (< 768px) */}
+          {cards.length > 1 && (
+            <div className="mt-2 flex items-center justify-between px-1 md:hidden">
+              <button
+                type="button"
+                onClick={() => scrollToCard(safeActiveIndex - 1)}
+                disabled={safeActiveIndex <= 0}
+                aria-label="บัตรก่อนหน้า"
+                className="w-7 h-7 rounded-full flex items-center justify-center bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:bg-slate-800 hover:text-white active:scale-95 transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer shrink-0"
+              >
+                <ChevronLeft size={14} />
+              </button>
+
+              <div className="flex items-center gap-2.5 min-w-0 px-2">
+                <div
+                  className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+                  role="tablist"
+                  aria-label="เลือกบัตรเครดิต"
+                >
+                  {cards.map((card, idx) => {
+                    const isActive = idx === safeActiveIndex;
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`ไปยังบัตรที่ ${idx + 1}: ${card.name}`}
+                        onClick={() => scrollToCard(idx)}
+                        className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer shrink-0 ${
+                          isActive
+                            ? 'w-4 bg-indigo-500'
+                            : 'w-1.5 bg-slate-600 hover:bg-slate-400'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <span className="text-[11px] text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+                  {safeActiveIndex + 1} / {cards.length}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollToCard(safeActiveIndex + 1)}
+                disabled={safeActiveIndex >= cards.length - 1}
+                aria-label="บัตรถัดไป"
+                className="w-7 h-7 rounded-full flex items-center justify-center bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:bg-slate-800 hover:text-white active:scale-95 transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer shrink-0"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -17,6 +17,7 @@ import {
   X,
   Clock,
 } from 'lucide-react';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 export const UserAuthButton: React.FC = () => {
   const {
@@ -38,6 +39,8 @@ export const UserAuthButton: React.FC = () => {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useLockBodyScroll(Boolean(authError));
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -153,7 +156,7 @@ export const UserAuthButton: React.FC = () => {
           </button>
 
           {isOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] bg-slate-900 rounded-2xl shadow-2xl border border-slate-700/90 p-2 z-50 text-xs backdrop-blur-md">
+            <div className="absolute right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] overflow-x-hidden bg-slate-900 rounded-2xl shadow-2xl border border-slate-700/90 p-2 z-50 text-xs backdrop-blur-md">
               <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 เลือกวิธีเข้าสู่ระบบ
               </div>
@@ -244,7 +247,7 @@ export const UserAuthButton: React.FC = () => {
           </button>
 
           {isOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] bg-slate-900/95 rounded-2xl shadow-2xl border border-slate-700/90 p-3 z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-md">
+            <div className="absolute right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] overflow-x-hidden bg-slate-900/95 rounded-2xl shadow-2xl border border-slate-700/90 p-3 z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-md">
               {/* User info */}
               <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-800">
                 {user.photoURL ? (
@@ -356,21 +359,21 @@ export const UserAuthButton: React.FC = () => {
 
       {/* Auth Error Diagnostic Modal */}
       {authError && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-slate-900 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-700/80">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-x-hidden bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-slate-900 rounded-3xl w-[calc(100vw-1.5rem)] max-w-lg max-h-[90dvh] overflow-y-auto overflow-x-hidden shadow-2xl border border-slate-700/80">
             {/* Modal Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-rose-950/25">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-rose-900/40 text-rose-400">
+            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-2 bg-rose-950/25">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-rose-900/40 text-rose-400 shrink-0">
                   {authError.code === 'auth/disallowed_useragent' ? (
                     <ExternalLink className="w-5 h-5 text-amber-400" />
                   ) : (
                     <AlertCircle className="w-5 h-5" />
                   )}
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h4 className="text-sm font-bold text-white">แจ้งเตือนการเข้าสู่ระบบ Google</h4>
-                  <p className="text-[11px] font-mono text-rose-400">
+                  <p className="text-[11px] font-mono text-rose-400 break-all">
                     รหัสข้อผิดพลาด: {authError.code}
                   </p>
                 </div>
@@ -378,7 +381,7 @@ export const UserAuthButton: React.FC = () => {
               <button
                 type="button"
                 onClick={clearAuthError}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer shrink-0"
                 aria-label="ปิด"
               >
                 <X className="w-4 h-4" />
@@ -386,13 +389,13 @@ export const UserAuthButton: React.FC = () => {
             </div>
 
             {/* Modal Body */}
-            <div className="p-5 space-y-4 text-xs">
-              <p className="text-slate-200 leading-relaxed font-medium">{authError.message}</p>
+            <div className="p-4 sm:p-5 space-y-4 text-xs">
+              <p className="text-slate-200 leading-relaxed font-medium break-words">{authError.message}</p>
 
               {/* Special instruction for unauthorized-domain */}
               {authError.code === 'auth/unauthorized-domain' && authError.domain && (
                 <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-bold text-slate-300">
                       ชื่อโดเมนของแอปที่คุณต้องเพิ่มใน Firebase:
                     </span>

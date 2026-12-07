@@ -54,18 +54,18 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
+    <div className="space-y-6 min-w-0 max-w-full animate-in fade-in duration-200">
       {/* Dashboard Top Header & Timeframe Switcher */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-indigo-500/20 shadow-xl shadow-indigo-950/20">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-indigo-500/20 shadow-xl shadow-indigo-950/20 min-w-0 overflow-hidden">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
               <BarChart3 className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-                แดชบอร์ดวิเคราะห์ประวัติย้อนหลัง
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight flex flex-wrap items-center gap-2">
+                <span>แดชบอร์ดวิเคราะห์ประวัติย้อนหลัง</span>
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 shrink-0">
                   Analytics
                 </span>
               </h2>
@@ -77,11 +77,11 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
         </div>
 
         {/* Timeframe Filter Buttons */}
-        <div className="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700/80 self-start md:self-auto">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-700/80 self-start md:self-auto max-w-full">
           <button
             type="button"
             onClick={() => setTimeframe('3m')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
               timeframe === '3m'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
@@ -92,7 +92,7 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
           <button
             type="button"
             onClick={() => setTimeframe('6m')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
               timeframe === '6m'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
@@ -103,7 +103,7 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
           <button
             type="button"
             onClick={() => setTimeframe('12m')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
               timeframe === '12m'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
@@ -114,7 +114,7 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
           <button
             type="button"
             onClick={() => setTimeframe('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
               timeframe === 'all'
                 ? 'bg-indigo-600 text-white shadow-sm'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
@@ -126,16 +126,16 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
       </div>
 
       {/* 4 Executive Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Historical Spend */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
-          <span className="text-xs font-medium text-slate-400 block mb-1">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition min-w-0 overflow-hidden">
+          <span className="text-xs font-medium text-slate-400 block mb-1 truncate">
             ยอดใช้จ่ายสะสม ({data.selectedMonths.length} เดือน)
           </span>
-          <div className="text-2xl font-bold text-white tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-white tracking-tight truncate tabular-nums">
             {formatThaiCurrency(data.totalSpent)}
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 flex items-center justify-between">
+          <div className="mt-2 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-1">
             <span>จำนวน {data.totalTxCount} รายการ</span>
             <span className="text-emerald-400 font-medium">
               ชำระแล้ว {data.totalSpent > 0 ? Math.round((data.totalPaid / data.totalSpent) * 100) : 0}%
@@ -144,43 +144,43 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
         </div>
 
         {/* Average Monthly Spend */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
-          <span className="text-xs font-medium text-slate-400 block mb-1">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition min-w-0 overflow-hidden">
+          <span className="text-xs font-medium text-slate-400 block mb-1 truncate">
             ยอดใช้จ่ายเฉลี่ยต่อเดือน
           </span>
-          <div className="text-2xl font-bold text-indigo-300 tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-indigo-300 tracking-tight truncate tabular-nums">
             {formatThaiCurrency(data.avgMonthlySpent)}
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 flex items-center gap-1">
-            <span>คำนวณจากช่วง {data.selectedMonths.length} เดือนที่เลือก</span>
+          <div className="mt-2 text-[11px] text-slate-400 flex items-center gap-1 min-w-0">
+            <span className="truncate">คำนวณจากช่วง {data.selectedMonths.length} เดือนที่เลือก</span>
           </div>
         </div>
 
         {/* Peak Spending Month */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
-          <span className="text-xs font-medium text-slate-400 block mb-1">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition min-w-0 overflow-hidden">
+          <span className="text-xs font-medium text-slate-400 block mb-1 truncate">
             เดือนที่มียอดใช้จ่ายสูงสุด
           </span>
-          <div className="text-2xl font-bold text-amber-300 tracking-tight">
+          <div className="text-lg sm:text-2xl font-bold text-amber-300 tracking-tight truncate tabular-nums">
             {data.highestMonth ? formatThaiCurrency(data.highestMonth.amount) : '0 บาท'}
           </div>
-          <div className="mt-2 text-[11px] text-amber-400 flex items-center gap-1">
-            <Award className="w-3.5 h-3.5" />
-            <span>
+          <div className="mt-2 text-[11px] text-amber-400 flex items-center gap-1 min-w-0">
+            <Award className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
               {data.highestMonth ? formatThaiMonth(data.highestMonth.month) : '-'}
             </span>
           </div>
         </div>
 
         {/* MoM Change (Latest vs Prior) */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition">
-          <span className="text-xs font-medium text-slate-400 block mb-1">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition min-w-0 overflow-hidden">
+          <span className="text-xs font-medium text-slate-400 block mb-1 truncate">
             เทียบยอดเดือนก่อนหน้า (MoM)
           </span>
           <div className="flex items-baseline gap-2">
             {data.momGrowth !== null ? (
               <div
-                className={`text-2xl font-bold tracking-tight flex items-center gap-1 ${
+                className={`text-lg sm:text-2xl font-bold tracking-tight flex items-center gap-1 ${
                   data.momGrowth > 0
                     ? 'text-rose-400'
                     : data.momGrowth < 0
@@ -190,12 +190,12 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
               >
                 {data.momGrowth > 0 ? (
                   <>
-                    <TrendingUp className="w-5 h-5 text-rose-400" />
+                    <TrendingUp className="w-5 h-5 text-rose-400 shrink-0" />
                     +{data.momGrowth}%
                   </>
                 ) : data.momGrowth < 0 ? (
                   <>
-                    <TrendingDown className="w-5 h-5 text-emerald-400" />
+                    <TrendingDown className="w-5 h-5 text-emerald-400 shrink-0" />
                     {data.momGrowth}%
                   </>
                 ) : (
@@ -203,10 +203,10 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
                 )}
               </div>
             ) : (
-              <div className="text-2xl font-bold text-slate-400">-</div>
+              <div className="text-lg sm:text-2xl font-bold text-slate-400">-</div>
             )}
           </div>
-          <div className="mt-2 text-[11px] text-slate-400">
+          <div className="mt-2 text-[11px] text-slate-400 truncate">
             {data.momGrowth !== null && data.momGrowth > 0
               ? 'ใช้จ่ายเพิ่มขึ้นจากเดือนก่อน'
               : data.momGrowth !== null && data.momGrowth < 0
@@ -230,11 +230,11 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
       ) : (
         <>
           {/* Main Historical Trend Chart (Interactive Bar Visualization) */}
-          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 min-w-0 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-indigo-400" />
+              <TrendingUp className="w-4 h-4 text-indigo-400 shrink-0" />
               <span>แนวโน้มยอดใช้จ่ายรายเดือนย้อนหลัง ({data.trends.length} เดือน)</span>
             </h3>
             <p className="text-xs text-slate-400">
@@ -242,7 +242,7 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-4 text-xs">
             <span className="flex items-center gap-1.5 text-slate-300">
               <span className="w-3 h-3 rounded-sm bg-gradient-to-t from-indigo-600 to-indigo-400" />
               ยอดใช้จ่ายรวม
@@ -255,7 +255,8 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
         </div>
 
         {/* Visual Bar Chart */}
-        <div className="pt-6 pb-2">
+        <div className="pt-6 pb-2 max-w-full overflow-x-auto">
+          <div className={data.trends.length > 6 ? 'min-w-[520px]' : 'min-w-0'}>
           <div className="h-56 flex items-end justify-between gap-2 sm:gap-4 px-2 border-b border-slate-800">
             {data.trends.map((item) => {
               const heightPct = Math.max(8, Math.round((item.totalSpent / maxTrendSpend) * 100));
@@ -332,6 +333,7 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
               </button>
             ))}
           </div>
+          </div>
         </div>
       </div>
 
@@ -350,15 +352,15 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
       />
 
       {/* Dual Breakdown Section: Top Categories & Card Usage */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-w-0">
         {/* Historical Category Breakdown */}
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <PieChart className="w-4 h-4 text-indigo-400" />
+              <PieChart className="w-4 h-4 text-indigo-400 shrink-0" />
               <span>หมวดหมู่ที่มีค่าใช้จ่ายสูงสุดช่วงย้อนหลัง</span>
             </h3>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-400 shrink-0">
               {data.topCategories.length} หมวดหมู่
             </span>
           </div>
@@ -368,16 +370,16 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
               const info = CATEGORY_INFO[item.category] || CATEGORY_INFO.other;
 
               return (
-                <div key={item.category} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-300 flex items-center gap-2 font-medium">
+                <div key={item.category} className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                    <span className="text-slate-300 flex items-center gap-2 font-medium min-w-0 truncate">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
                         style={{ backgroundColor: info.hexColor }}
                       />
-                      {info.label}
+                      <span className="truncate">{info.label}</span>
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <span className="text-slate-400">{item.percentage}%</span>
                       <span className="font-semibold text-white">
                         {formatThaiCurrency(item.amount)}
@@ -397,13 +399,13 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
         </div>
 
         {/* Historical Card Usage */}
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <CardIcon className="w-4 h-4 text-emerald-400" />
+              <CardIcon className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>การใช้งานแต่ละบัตรเครดิตช่วงย้อนหลัง</span>
             </h3>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-slate-400 shrink-0">
               {data.cardSpending.length} บัตร
             </span>
           </div>
@@ -415,19 +417,19 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
               return (
                 <div
                   key={item.cardId}
-                  className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-2"
+                  className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 space-y-2 min-w-0 overflow-hidden"
                 >
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-4 rounded bg-slate-700 flex items-center justify-center text-[9px] font-bold text-slate-200">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <div className="w-6 h-4 rounded bg-slate-700 flex items-center justify-center text-[9px] font-bold text-slate-200 shrink-0">
                         {card?.cardType || 'CARD'}
                       </div>
-                      <span className="font-medium text-white">{card?.name || 'บัตรเครดิต'}</span>
-                      <span className="text-slate-400 font-mono text-[11px]">
+                      <span className="font-medium text-white truncate max-w-[160px]">{card?.name || 'บัตรเครดิต'}</span>
+                      <span className="text-slate-400 font-mono text-[11px] shrink-0">
                         (•••• {card?.last4})
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <span className="text-slate-400">{item.percentage}%</span>
                       <span className="font-semibold text-white">
                         {formatThaiCurrency(item.amount)}
@@ -448,11 +450,11 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
       </div>
 
       {/* Historical Statements Audit Table */}
-      <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
+      <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 min-w-0 overflow-hidden">
         <div className="flex items-center justify-between">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-indigo-400" />
+              <Calendar className="w-4 h-4 text-indigo-400 shrink-0" />
               <span>ตารางสรุปประวัติรอบบิลย้อนหลัง</span>
             </h3>
             <p className="text-xs text-slate-400">
@@ -461,8 +463,8 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-300 border-collapse">
+        <div className="overflow-x-auto max-w-full">
+          <table className="w-full min-w-[680px] text-left text-xs text-slate-300 border-collapse">
             <thead>
               <tr className="border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
                 <th className="py-3 px-3">รอบเดือน</th>

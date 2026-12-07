@@ -112,18 +112,18 @@ export const Header: React.FC<HeaderProps> = ({
   }, [isMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20">
+    <header className="sticky top-0 z-40 w-full max-w-[100vw] bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2 h-16 sm:h-20 min-w-0">
           {/* Brand Logo, Name & Tagline (Customizable via onOpenBrandModal) */}
           <button
             type="button"
             onClick={onOpenBrandModal}
-            className="flex items-center gap-3 group text-left cursor-pointer p-1 -ml-1 rounded-2xl hover:bg-slate-800/50 transition duration-150"
+            className="flex items-center gap-2 sm:gap-3 group text-left cursor-pointer p-1 -ml-1 rounded-2xl hover:bg-slate-800/50 transition duration-150 min-w-0"
             title="คลิกเพื่อปรับแต่งชื่อแบรนด์ โลโก้ และข้อความคำโปรย"
           >
             {/* Logo Image or Default Icon */}
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-cyan-500 p-0.5 shadow-lg shadow-indigo-600/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition duration-200 overflow-hidden">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-cyan-500 p-0.5 shadow-lg shadow-indigo-600/30 flex items-center justify-center shrink-0 group-hover:scale-105 transition duration-200 overflow-hidden">
               <div className="w-full h-full bg-slate-950/50 rounded-[14px] flex items-center justify-center overflow-hidden">
                 {brandLogo ? (
                   <img
@@ -137,24 +137,24 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent group-hover:text-indigo-200 transition">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <h1 className="text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-indigo-200 bg-clip-text text-transparent group-hover:text-indigo-200 transition truncate">
                   {brandName}
                 </h1>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hidden xs:inline-block">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hidden xs:inline-block shrink-0">
                   Tracker
                 </span>
                 {urgentDueCount > 0 && (
                   <span
-                    className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold animate-pulse"
+                    className="flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold animate-pulse shrink-0"
                     title={`มีรายการแจ้งเตือนด่วน ${urgentDueCount} รายการ`}
                   >
                     <Bell className="w-3 h-3 fill-rose-400" />
                     <span>{urgentDueCount}</span>
                   </span>
                 )}
-                <Edit2 className="w-3 h-3 text-slate-500 opacity-0 group-hover:opacity-100 transition hidden sm:inline-block" />
+                <Edit2 className="w-3 h-3 text-slate-500 opacity-0 group-hover:opacity-100 transition hidden sm:inline-block shrink-0" />
               </div>
               <p className="text-[11px] text-slate-400 font-medium hidden sm:block truncate max-w-[280px]">
                 {brandTagline}
@@ -209,15 +209,15 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Right Action Controls: Quick Add Expense Button + Sync Status + Hamburger Menu */}
-          <div className="flex items-center gap-2" ref={menuRef}>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0" ref={menuRef}>
             {/* Quick Add Expense Button (Reduced by 60% in size) */}
             <button
               type="button"
               onClick={onOpenNewTxModal}
-              className="px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white shadow-md shadow-indigo-600/25 flex items-center gap-1 transition active:scale-95 cursor-pointer shrink-0"
+              className="px-2 py-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white shadow-md shadow-indigo-600/25 flex items-center gap-1 transition active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
               title="บันทึกรายการใช้จ่ายใหม่"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>บันทึกรายจ่าย</span>
             </button>
 
@@ -304,7 +304,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Hamburger Dropdown Menu */}
               {isMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-slate-900/95 border border-slate-700/90 rounded-2xl shadow-2xl shadow-black/70 p-3 space-y-2 backdrop-blur-md z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto overflow-x-hidden bg-slate-900/95 border border-slate-700/90 rounded-2xl shadow-2xl shadow-black/70 p-3 space-y-2 backdrop-blur-md z-50 animate-in fade-in zoom-in-95 duration-150">
                   {/* Menu Header */}
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800 px-1">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-white">

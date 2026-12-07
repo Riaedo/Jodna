@@ -97,16 +97,16 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({
   const displayedSlices = showAllCategories ? slices : slices.slice(0, 6);
 
   return (
-    <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3.5 h-full flex flex-col justify-between">
+    <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3.5 h-full flex flex-col justify-between min-w-0 max-w-full overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between pb-1 border-b border-slate-800/60">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-800/60 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
             <PieIcon className="w-4 h-4" />
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-white tracking-tight">{title}</h3>
-            {subtitle && <p className="text-[11px] text-slate-400">{subtitle}</p>}
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-white tracking-tight truncate">{title}</h3>
+            {subtitle && <p className="text-[11px] text-slate-400 truncate">{subtitle}</p>}
           </div>
         </div>
 
@@ -220,7 +220,7 @@ export const CategoryPieChart: React.FC<CategoryPieChartProps> = ({
                         onSelectCategory(isSelected ? null : slice.category);
                       }
                     }}
-                    className={`flex items-center justify-between p-1.5 px-2 rounded-xl text-xs transition cursor-pointer border ${
+                    className={`flex items-center justify-between p-1.5 px-2 rounded-xl text-xs transition cursor-pointer border min-w-0 ${
                       isSelected || isHovered
                         ? 'bg-slate-800 border-indigo-500/40 text-white shadow-sm'
                         : 'bg-slate-800/40 border-slate-800 hover:border-slate-700 hover:bg-slate-800/70 text-slate-300'

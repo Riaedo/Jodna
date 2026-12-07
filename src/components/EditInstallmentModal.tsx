@@ -24,6 +24,7 @@ import {
   Info,
   CalendarDays,
 } from 'lucide-react';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface EditInstallmentModalProps {
   isOpen: boolean;
@@ -99,6 +100,8 @@ export const EditInstallmentModal: React.FC<EditInstallmentModalProps> = ({
     );
   }, [allPlanItems, installment, selectedCycle, selectedDate, note]);
 
+  useLockBodyScroll(isOpen && Boolean(installment));
+
   // Early return ONLY AFTER all hooks have executed
   if (!isOpen || !installment) return null;
 
@@ -138,19 +141,19 @@ export const EditInstallmentModal: React.FC<EditInstallmentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto space-y-5">
+    <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150 overflow-x-hidden">
+      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-[calc(100vw-1.5rem)] max-w-lg p-4 sm:p-6 shadow-2xl text-slate-100 max-h-[90dvh] overflow-y-auto overflow-x-hidden space-y-5">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+        <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-800">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
               <Layers className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
                 แก้ไขรอบบิลงวดผ่อนชำระ
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-400 truncate">
                 งวดที่ {currentInst} จาก {totalInst} งวด • {installment.title}
               </p>
             </div>
@@ -159,7 +162,7 @@ export const EditInstallmentModal: React.FC<EditInstallmentModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -302,7 +305,7 @@ export const EditInstallmentModal: React.FC<EditInstallmentModalProps> = ({
 
           {/* Transaction Date Input with Auto-Cycle Sync Button */}
           <div>
-            <div className="flex items-center justify-between mb-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
               <label className="block text-xs font-semibold text-slate-300">
                 วันที่ของรายการ (Transaction Date)
               </label>
@@ -314,7 +317,7 @@ export const EditInstallmentModal: React.FC<EditInstallmentModalProps> = ({
                   className="text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition cursor-pointer"
                   title={`คำนวณรอบบิลจากวันที่ตัดรอบของบัตร (${card.name} ตัดรอบวันที่ ${card.billingCutoffDay})`}
                 >
-                  <Sparkles className="w-3 h-3 text-indigo-400" />
+                  <Sparkles className="w-3 h-3 text-indigo-400 shrink-0" />
                   <span>คำนวณรอบบิลตามวันตัดรอบ (วันที่ {card.billingCutoffDay})</span>
                 </button>
               )}
@@ -325,7 +328,7 @@ export const EditInstallmentModal: React.FC<EditInstallmentModalProps> = ({
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500 transition"
+              className="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500 transition"
             />
             <p className="text-[11px] text-slate-400 mt-1">
               * คุณสามารถกำหนดวันที่และรอบบิลแยกจากกันได้อย่างอิสระตามเงื่อนไขของบัตร
@@ -420,7 +423,7 @@ export const EditInstallmentModal: React.FC<EditInstallmentModalProps> = ({
           )}
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
             <button
               type="button"
               onClick={onClose}

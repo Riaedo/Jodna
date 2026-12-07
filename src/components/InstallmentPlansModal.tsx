@@ -22,6 +22,7 @@ import {
   Edit2,
 } from 'lucide-react';
 import { EditInstallmentModal } from './EditInstallmentModal';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface InstallmentPlansModalProps {
   isOpen: boolean;
@@ -65,6 +66,8 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
 }) => {
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [editingInstallment, setEditingInstallment] = useState<Transaction | null>(null);
+
+  useLockBodyScroll(isOpen);
 
   if (!isOpen) return null;
 
@@ -130,20 +133,20 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
     : planGroups[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl text-slate-100 max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150 overflow-x-hidden">
+      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-[calc(100vw-1.5rem)] max-w-4xl p-4 sm:p-6 shadow-2xl text-slate-100 max-h-[90dvh] overflow-y-auto md:overflow-hidden overflow-x-hidden flex flex-col">
         {/* Modal Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
               <Layers className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-white tracking-tight">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
                   ตารางแผนผ่อนชำระทุกรอบบิล
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
                   {totalPlans} แผนที่กำลังผ่อน
                 </span>
               </div>
@@ -153,8 +156,9 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -223,9 +227,9 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 min-h-0 overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 min-h-0 md:overflow-hidden">
             {/* Left Column: Plan List */}
-            <div className="md:col-span-1 space-y-2 overflow-y-auto pr-1">
+            <div className="md:col-span-1 space-y-2 md:overflow-y-auto pr-1 min-w-0">
               <div className="text-xs font-semibold text-slate-400 mb-2">
                 รายการแผนผ่อนทั้งหมด ({planGroups.length})
               </div>
@@ -245,18 +249,18 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
                         : 'bg-slate-800/40 border-slate-700/60 text-slate-300 hover:bg-slate-800/70 hover:border-slate-600'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-white truncate max-w-[150px]">
+                    <div className="flex items-center justify-between gap-2 text-xs min-w-0">
+                      <span className="font-semibold text-white truncate">
                         {plan.title}
                       </span>
-                      <span className="text-amber-400 font-bold">
+                      <span className="text-amber-400 font-bold shrink-0">
                         {formatThaiCurrency(plan.monthlyAmount)}/ด.
                       </span>
                     </div>
 
-                    <div className="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
-                      <span>{card?.name || 'บัตรเครดิต'}</span>
-                      <span>
+                    <div className="text-[11px] text-slate-400 mt-1 flex items-center justify-between gap-2 min-w-0">
+                      <span className="truncate">{card?.name || 'บัตรเครดิต'}</span>
+                      <span className="shrink-0">
                         งวด {plan.paidCount}/{plan.totalInstallments}
                       </span>
                     </div>
@@ -275,7 +279,7 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
 
             {/* Right Column: Detailed Schedule for Active Plan */}
             {activePlan && (
-              <div className="md:col-span-2 flex flex-col bg-slate-800/40 border border-slate-700/60 rounded-xl p-4 overflow-hidden">
+              <div className="md:col-span-2 flex flex-col bg-slate-800/40 border border-slate-700/60 rounded-xl p-3 sm:p-4 md:overflow-hidden min-w-0">
                 {/* Active Plan Header */}
                 <div className="pb-3 border-b border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
                   <div>
@@ -317,7 +321,7 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
                     return (
                       <div
                         key={item.id}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition ${
+                        className={`p-2.5 rounded-xl border flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 transition ${
                           isPaid
                             ? 'bg-emerald-950/20 border-emerald-500/30 text-emerald-200'
                             : 'bg-slate-800/60 border-slate-700/60 text-slate-200'
@@ -424,16 +428,16 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
         )}
 
         {/* Footer */}
-        <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between shrink-0">
-          <div className="text-xs text-slate-400 flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div className="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="text-xs text-slate-400 flex items-center gap-1.5 min-w-0">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>รอบบิลถัดไปถูกเชื่อมโยงและคำนวณตามวันตัดรอบของบัตรอัตโนมัติ</span>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer shrink-0 ml-auto"
           >
             ปิดหน้าต่าง
           </button>

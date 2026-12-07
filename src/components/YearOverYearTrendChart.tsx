@@ -275,20 +275,20 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
   };
 
   return (
-    <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-5">
+    <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-5 min-w-0 max-w-full overflow-hidden">
       {/* Header and Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+        <div className="min-w-0">
+          <div className="flex items-start sm:items-center gap-2 min-w-0">
             <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
               <TrendingUp className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-white tracking-tight">
+                <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">
                   เปรียบเทียบยอดใช้จ่ายรายเดือนปีต่อปี (Year-over-Year)
                 </h3>
-                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shrink-0">
                   Recharts Visual
                 </span>
               </div>
@@ -300,9 +300,9 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
         </div>
 
         {/* Filters: Spending Type & Year Selection */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 max-w-full">
           {/* Spending Type Toggle */}
-          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs max-w-full">
             <button
               type="button"
               onClick={() => setSpendTypeFilter('all')}
@@ -375,22 +375,22 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
       </div>
 
       {/* Metric Cards Summary: YoY Comparison Highlights */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
         {/* Primary Year Total */}
-        <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
+        <div className="p-3 sm:p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1 min-w-0">
             <span
-              className="w-2 h-2 rounded-full"
+              className="w-2 h-2 rounded-full shrink-0"
               style={{
                 backgroundColor: YEAR_COLORS[primaryYear]?.stroke || '#6366f1',
               }}
             />
-            <span>ยอดรวมปี {primaryYear}</span>
+            <span className="truncate">ยอดรวมปี {primaryYear}</span>
           </div>
-          <div className="text-xl font-bold text-white tracking-tight">
+          <div className="text-base sm:text-xl font-bold text-white tracking-tight truncate tabular-nums">
             {formatThaiCurrency(primaryTotal)}
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">
+          <div className="text-[10px] text-slate-400 mt-1 truncate">
             เฉลี่ย{' '}
             {formatThaiCurrency(
               Math.round(
@@ -406,24 +406,24 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
         </div>
 
         {/* Compare Year Total */}
-        <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
+        <div className="p-3 sm:p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1 min-w-0">
             <span
-              className="w-2 h-2 rounded-full"
+              className="w-2 h-2 rounded-full shrink-0"
               style={{
                 backgroundColor: compareYear
                   ? YEAR_COLORS[compareYear]?.stroke || '#10b981'
                   : '#64748b',
               }}
             />
-            <span>
+            <span className="truncate">
               {compareYear ? `ยอดรวมปี ${compareYear}` : 'ไม่มีข้อมูลปีก่อน'}
             </span>
           </div>
-          <div className="text-xl font-bold text-slate-200 tracking-tight">
+          <div className="text-base sm:text-xl font-bold text-slate-200 tracking-tight truncate tabular-nums">
             {compareYear ? formatThaiCurrency(compareTotal || 0) : '-'}
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">
+          <div className="text-[10px] text-slate-400 mt-1 truncate">
             {compareYear
               ? `เฉลี่ย ${formatThaiCurrency(
                   Math.round(
@@ -439,14 +439,14 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
         </div>
 
         {/* YoY Difference */}
-        <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
-          <span className="text-xs text-slate-400 block mb-1">
+        <div className="p-3 sm:p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 min-w-0 overflow-hidden">
+          <span className="text-xs text-slate-400 block mb-1 truncate">
             อัตราเปลี่ยนแปลง YoY
           </span>
           <div className="flex items-center gap-1.5">
             {yoyPercent !== null ? (
               <div
-                className={`text-xl font-bold tracking-tight flex items-center gap-1 ${
+                className={`text-base sm:text-xl font-bold tracking-tight flex items-center gap-1 ${
                   yoyPercent > 0
                     ? 'text-rose-400'
                     : yoyPercent < 0
@@ -455,9 +455,9 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
                 }`}
               >
                 {yoyPercent > 0 ? (
-                  <TrendingUp className="w-4 h-4 text-rose-400" />
+                  <TrendingUp className="w-4 h-4 text-rose-400 shrink-0" />
                 ) : yoyPercent < 0 ? (
-                  <TrendingDown className="w-4 h-4 text-emerald-400" />
+                  <TrendingDown className="w-4 h-4 text-emerald-400 shrink-0" />
                 ) : null}
                 <span>
                   {yoyPercent > 0 ? '+' : ''}
@@ -465,10 +465,10 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
                 </span>
               </div>
             ) : (
-              <span className="text-xl font-bold text-slate-400">-</span>
+              <span className="text-base sm:text-xl font-bold text-slate-400">-</span>
             )}
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">
+          <div className="text-[10px] text-slate-400 mt-1 truncate">
             {yoyDiff !== null
               ? `${yoyDiff > 0 ? 'เพิ่มขึ้น' : 'ลดลง'} ${formatThaiCurrency(
                   Math.abs(yoyDiff)
@@ -478,15 +478,15 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
         </div>
 
         {/* Active Comparison Legend */}
-        <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-col justify-between">
-          <span className="text-xs text-slate-400 block mb-1">เส้นกราฟที่แสดง</span>
+        <div className="p-3 sm:p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-col justify-between min-w-0 overflow-hidden">
+          <span className="text-xs text-slate-400 block mb-1 truncate">เส้นกราฟที่แสดง</span>
           <div className="flex flex-wrap items-center gap-2">
             {selectedYears.map((year) => {
               const colorCfg = YEAR_COLORS[year] || DEFAULT_COLOR;
               return (
                 <div key={year} className="flex items-center gap-1.5 text-xs text-slate-200 font-medium">
                   <span
-                    className="w-3 h-1 rounded-full"
+                    className="w-3 h-1 rounded-full shrink-0"
                     style={{ backgroundColor: colorCfg.stroke }}
                   />
                   <span>ปี {year}</span>
@@ -494,7 +494,7 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
               );
             })}
           </div>
-          <div className="text-[10px] text-indigo-400 mt-1">
+          <div className="text-[10px] text-indigo-400 mt-1 truncate">
             {spendTypeFilter === 'all'
               ? 'รวมทุกประเภท'
               : spendTypeFilter === 'regular'
@@ -505,8 +505,9 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
       </div>
 
       {/* Main Recharts Line Chart Container */}
-      <div className="w-full h-80 sm:h-96 pt-2">
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="w-full max-w-full overflow-x-auto">
+        <div className="w-full min-w-[300px] h-72 sm:h-96 pt-2">
+          <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={chartData}
             margin={{ top: 15, right: 15, left: -10, bottom: 5 }}
@@ -591,29 +592,30 @@ export const YearOverYearTrendChart: React.FC<YearOverYearTrendChartProps> = ({
               );
             })}
           </LineChart>
-        </ResponsiveContainer>
+          </ResponsiveContainer>
+        </div>
       </div>
 
       {/* Expandable Month-by-Month YoY Comparison Table */}
-      <div className="pt-2 border-t border-slate-800">
+      <div className="pt-2 border-t border-slate-800 min-w-0">
         <button
           type="button"
           onClick={() => setShowTable(!showTable)}
-          className="flex items-center justify-between w-full text-xs font-semibold text-slate-300 hover:text-white transition py-1 cursor-pointer"
+          className="flex flex-wrap items-center justify-between gap-2 w-full text-xs font-semibold text-slate-300 hover:text-white transition py-1 cursor-pointer text-left"
         >
           <span className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+            <Calendar className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             ตารางเปรียบเทียบยอด 12 เดือนแบบละเอียด ({selectedYears.join(' vs ')})
           </span>
-          <span className="flex items-center gap-1 text-[11px] text-indigo-400">
+          <span className="flex items-center gap-1 text-[11px] text-indigo-400 shrink-0">
             {showTable ? 'ซ่อนตาราง' : 'แสดงตาราง'}
             {showTable ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </span>
         </button>
 
         {showTable && (
-          <div className="mt-3 overflow-x-auto rounded-xl border border-slate-800">
-            <table className="w-full text-left text-xs text-slate-300 border-collapse">
+          <div className="mt-3 overflow-x-auto max-w-full rounded-xl border border-slate-800">
+            <table className="w-full min-w-[540px] text-left text-xs text-slate-300 border-collapse">
               <thead>
                 <tr className="bg-slate-950/80 border-b border-slate-800 text-slate-400 font-semibold uppercase text-[11px]">
                   <th className="py-2.5 px-3">เดือน</th>

@@ -14,6 +14,7 @@ import {
 
 import { compressBrandLogo } from '../utils/imageCompressor';
 import { FIRESTORE_LIMITS } from '../services/firestoreSanitizer';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface BrandCustomizationModalProps {
   isOpen: boolean;
@@ -55,6 +56,8 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
       setLogoSizeInfo(null);
     }
   }, [isOpen, brandName, brandLogo, brandTagline]);
+
+  useLockBodyScroll(isOpen);
 
   if (!isOpen) return null;
 
@@ -125,16 +128,16 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
     >
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl shadow-indigo-950/40 overflow-hidden flex flex-col">
+      <div className="relative w-[calc(100vw-1.5rem)] max-w-xl max-h-[90dvh] bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl shadow-indigo-950/40 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-800 bg-slate-900/90 sticky top-0 z-10 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner">
+        <div className="flex items-center justify-between gap-2 p-4 sm:p-6 border-b border-slate-800 bg-slate-900/90 sticky top-0 z-10 backdrop-blur-md shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner shrink-0">
               <Sparkles className="w-6 h-6 text-indigo-400" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
                 ตั้งค่าชื่อแบรนด์และโลโก้
               </h2>
@@ -146,7 +149,7 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
             title="ปิดหน้าต่าง"
           >
             <X className="w-5 h-5" />
@@ -154,7 +157,7 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
         </div>
 
         {/* Form Body */}
-        <div className="p-4 sm:p-6 space-y-5 overflow-y-auto max-h-[75vh] custom-scrollbar">
+        <div className="p-4 sm:p-6 space-y-5 flex-1 overflow-y-auto overflow-x-hidden min-w-0 custom-scrollbar">
           {/* Error notice */}
           {errorMsg && (
             <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
@@ -209,9 +212,9 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
 
           {/* SECTION 2: Logo Image Customization */}
           <div className="p-4 rounded-2xl bg-slate-800/40 border border-slate-700/60 space-y-3.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-semibold text-white flex items-center gap-1.5">
-                <ImageIcon className="w-4 h-4 text-indigo-400" />
+                <ImageIcon className="w-4 h-4 text-indigo-400 shrink-0" />
                 <span>1. รูปภาพโลโก้แบรนด์ (Brand Logo Image)</span>
               </label>
               {logo && (
@@ -291,14 +294,14 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
 
           {/* SECTION 3: Brand Name Customization */}
           <div className="p-4 rounded-2xl bg-slate-800/40 border border-slate-700/60 space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-semibold text-white">
                 2. ชื่อแบรนด์ / ชื่อแอปพลิเคชัน (Brand Name)
               </label>
               <button
                 type="button"
                 onClick={() => setName(DEFAULT_BRAND_NAME)}
-                className="text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                className="text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer shrink-0"
               >
                 ค่าเริ่มต้น ({DEFAULT_BRAND_NAME})
               </button>
@@ -319,14 +322,14 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
 
           {/* SECTION 4: Tagline / Subtitle Customization */}
           <div className="p-4 rounded-2xl bg-slate-800/40 border border-slate-700/60 space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-semibold text-white">
                 3. ข้อความคำโปรยใต้ชื่อแบรนด์ (Subtitle / Tagline)
               </label>
               <button
                 type="button"
                 onClick={() => setTagline(DEFAULT_BRAND_TAGLINE)}
-                className="text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                className="text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer shrink-0"
               >
                 ค่าเริ่มต้น
               </button>
@@ -347,7 +350,7 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-900/95 flex items-center justify-between gap-3 sticky bottom-0 z-10 backdrop-blur-md">
+        <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-900/95 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sticky bottom-0 z-10 backdrop-blur-md shrink-0">
           <button
             type="button"
             onClick={handleResetToDefault}
@@ -357,7 +360,7 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
             <span>คืนค่าเริ่มต้นทั้งหมด</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onClose}

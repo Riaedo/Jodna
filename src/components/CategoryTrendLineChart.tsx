@@ -368,17 +368,17 @@ export const CategoryTrendLineChart: React.FC<CategoryTrendLineChartProps> = ({
     hoveredMonthIndex !== null ? monthlyCategoryData[hoveredMonthIndex] : null;
 
   return (
-    <div className="p-5 rounded-2xl bg-slate-900/90 border border-indigo-500/20 shadow-xl space-y-5">
+    <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-indigo-500/20 shadow-xl space-y-5 min-w-0 max-w-full overflow-hidden">
       {/* Chart Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-pink-500/20 text-pink-400 border border-pink-500/30">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+        <div className="min-w-0">
+          <div className="flex items-start sm:items-center gap-2 min-w-0">
+            <div className="p-1.5 rounded-lg bg-pink-500/20 text-pink-400 border border-pink-500/30 shrink-0">
               <LineChartIcon className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
-              แนวโน้มยอดใช้จ่ายแยกตามหมวดหมู่ (Category MoM Trends)
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-300 border border-pink-500/20">
+            <h3 className="text-sm sm:text-base font-bold text-white tracking-tight flex flex-wrap items-center gap-2 min-w-0">
+              <span>แนวโน้มยอดใช้จ่ายแยกตามหมวดหมู่ (Category MoM Trends)</span>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-300 border border-pink-500/20 shrink-0">
                 Line Chart
               </span>
             </h3>
@@ -480,15 +480,15 @@ export const CategoryTrendLineChart: React.FC<CategoryTrendLineChartProps> = ({
       </div>
 
       {/* Interactive SVG Line Chart */}
-      <div className="relative bg-slate-950/60 rounded-xl p-3 border border-slate-800/90 overflow-hidden">
+      <div className="relative bg-slate-950/60 rounded-xl p-2.5 sm:p-3 border border-slate-800/90 overflow-x-auto max-w-full">
         {/* Hovered Month Floating Tooltip */}
         {activeHoverMonth && hoveredMonthIndex !== null && (
           <div
-            className="absolute top-4 z-20 pointer-events-none transition-all duration-150 p-3 rounded-xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-md text-xs min-w-[210px]"
+            className="absolute top-4 z-20 pointer-events-none transition-all duration-150 p-3 rounded-xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-md text-xs w-[210px] max-w-[calc(100%-1rem)]"
             style={{
               left: `${Math.min(
-                Math.max(10, (getX(hoveredMonthIndex) / svgWidth) * 100),
-                70
+                Math.max(4, (getX(hoveredMonthIndex) / svgWidth) * 100),
+                60
               )}%`,
             }}
           >
@@ -568,7 +568,7 @@ export const CategoryTrendLineChart: React.FC<CategoryTrendLineChartProps> = ({
 
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="w-full h-auto max-h-[300px] cursor-crosshair overflow-visible select-none"
+          className="w-full min-w-[420px] sm:min-w-0 h-auto max-h-[300px] cursor-crosshair overflow-visible select-none"
           onMouseMove={handleSvgMouseMove}
           onMouseLeave={() => setHoveredMonthIndex(null)}
         >
@@ -757,10 +757,10 @@ export const CategoryTrendLineChart: React.FC<CategoryTrendLineChartProps> = ({
       </div>
 
       {/* Month-over-Month (MoM) Trend Summary Cards for Primary Categories */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between text-xs text-slate-400">
+      <div className="space-y-3 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-slate-400">
           <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-            <Info className="w-3.5 h-3.5 text-indigo-400" />
+            <Info className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
             สรุปการเปลี่ยนแปลงเทียบเดือนก่อน (MoM Delta Analysis):
           </span>
           <span>
@@ -785,7 +785,7 @@ export const CategoryTrendLineChart: React.FC<CategoryTrendLineChartProps> = ({
                 key={`card-${cat}`}
                 onMouseEnter={() => setFocusedCategory(cat)}
                 onMouseLeave={() => setFocusedCategory(null)}
-                className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer ${
+                className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer min-w-0 overflow-hidden ${
                   focusedCategory === cat
                     ? 'bg-slate-800 border-indigo-500/80 shadow-lg scale-[1.01]'
                     : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'

@@ -178,8 +178,9 @@ console.log('✅ PASS: Alert Banner reduced cleanly while keeping all required a
 console.log('\n--- Part 4: Responsive Credit Card Grid Breakpoints ---');
 const sliderSrc = fs.readFileSync(path.resolve('src/components/CardSlider.tsx'), 'utf8');
 assert.ok(
-  sliderSrc.includes('grid grid-cols-1 md:grid-cols-3 min-[1200px]:grid-cols-5 gap-2.5 sm:gap-3'),
-  'Exact responsive CSS grid classes required: <768px=1 col, 768-1199px=3 cols, >=1200px=5 cols'
+  sliderSrc.includes('flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar') &&
+    sliderSrc.includes('md:grid md:grid-cols-3 min-[1200px]:grid-cols-5'),
+  'Responsive card layout required: <768px horizontal snap carousel, 768-1199px=3 cols, >=1200px=5 cols'
 );
 assert.ok(
   !sliderSrc.includes('w-[65%]'),

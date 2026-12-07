@@ -1,0 +1,100 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const rootDir = process.cwd();
+
+function read(relPath: string): string {
+  return fs.readFileSync(path.join(rootDir, relPath), 'utf8');
+}
+
+// 1. Verify index.html viewport meta tag
+const indexHtml = read('index.html');
+assert.match(
+  indexHtml,
+  /<meta\s+name="viewport"\s+content="width=device-width,\s*initial-scale=1\.0,\s*maximum-scale=1\.0,\s*user-scalable=no,\s*viewport-fit=cover"\s*\/>/,
+  'index.html must include the exact mobile no-zoom viewport meta tag'
+);
+console.log('✓ 1. index.html viewport meta tag prevents mobile zoom and supports viewport-fit=cover');
+
+// 2. Verify src/index.css global overflow, touch-action, and 16px mobile input font-size
+const indexCss = read('src/index.css');
+assert.ok(indexCss.includes('max-width: 100vw;'), 'src/index.css must cap root width to 100vw');
+assert.ok(indexCss.includes('overflow-x: hidden;'), 'src/index.css must hide horizontal overflow');
+assert.ok(indexCss.includes('touch-action: manipulation;'), 'src/index.css must set touch-action: manipulation');
+assert.match(
+  indexCss,
+  /@media\s*\(max-width:\s*768px\)[\s\S]*?input[\s\S]*?select[\s\S]*?textarea[\s\S]*?font-size:\s*16px\s*!important;/,
+  'src/index.css must enforce 16px !important font-size on inputs/selects/textareas at max-width: 768px'
+);
+console.log('✓ 2. src/index.css prevents double-tap zoom, horizontal drift, and iOS input auto-zoom');
+
+// 3. Verify reference-counted body scroll lock hook
+const scrollLockHook = read('src/hooks/useLockBodyScroll.ts');
+assert.match(scrollLockHook, /export\s+(const|function)\s+useLockBodyScroll/, 'useLockBodyScroll hook must be exported');
+assert.ok(scrollLockHook.includes("overflow = 'hidden'"), 'useLockBodyScroll must lock body overflow');
+console.log('✓ 3. src/hooks/useLockBodyScroll.ts exists and locks background scrolling');
+
+// 4. Verify all 11 modals + UserAuthButton auth-error modal
+const modalFiles = [
+  'src/components/TransactionModal.tsx',
+  'src/components/CardModal.tsx',
+  'src/components/EditInstallmentModal.tsx',
+  'src/components/InstallmentPlansModal.tsx',
+  'src/components/ExportCsvModal.tsx',
+  'src/components/BackgroundModal.tsx',
+  'src/components/BrandCustomizationModal.tsx',
+  'src/components/ReorderCardsModal.tsx',
+  'src/components/ConflictModal.tsx',
+  'src/components/DiagnosticsModal.tsx',
+  'src/components/ConfirmModal.tsx',
+  'src/components/UserAuthButton.tsx',
+];
+
+for (const file of modalFiles) {
+  const src = read(file);
+  assert.ok(
+    src.includes('useLockBodyScroll'),
+    `${file} must import and invoke useLockBodyScroll`
+  );
+  assert.ok(
+    src.includes('w-[calc(100vw-1.5rem)]'),
+    `${file} must constrain modal width with w-[calc(100vw-1.5rem)]`
+  );
+  assert.ok(
+    src.includes('max-h-[90dvh]'),
+    `${file} must constrain modal height with max-h-[90dvh]`
+  );
+  assert.ok(
+    src.includes('overflow-x-hidden'),
+    `${file} must prevent horizontal overflow inside modal`
+  );
+}
+console.log(`✓ 4. All ${modalFiles.length} modal components enforce mobile viewport sizing, overflow-x-hidden, and scroll lock`);
+
+// 5. Verify Main Views & Charts overflow protection
+const layoutFiles = [
+  { path: 'src/App.tsx', tokens: ['max-w-[100vw]', 'overflow-x-hidden', 'min-w-0'] },
+  { path: 'src/components/Header.tsx', tokens: ['max-w-[calc(100vw-1.5rem)]', 'min-w-0'] },
+  { path: 'src/components/CardSlider.tsx', tokens: ['min-w-0', 'flex-wrap', 'max-w-full overflow-hidden', 'flex overflow-x-auto snap-x snap-mandatory gap-3 pb-1 no-scrollbar', 'shrink-0 snap-center', 'mt-2 flex items-center justify-between px-1 md:hidden', 'w-7 h-7 rounded-full', 'text-[11px] text-slate-400 tabular-nums'] },
+  { path: 'src/components/MonthlySummary.tsx', tokens: ['min-w-0', 'overflow-hidden'] },
+  { path: 'src/components/TransactionList.tsx', tokens: ['min-w-0', 'max-w-full'] },
+  { path: 'src/components/HistoricalDashboard.tsx', tokens: ['overflow-x-auto', 'max-w-full', 'flex-wrap'] },
+  { path: 'src/components/CategoryPieChart.tsx', tokens: ['min-w-0', 'overflow-hidden'] },
+  { path: 'src/components/CategoryTrendLineChart.tsx', tokens: ['overflow-x-auto', 'max-w-full', 'min-w-0'] },
+  { path: 'src/components/YearOverYearTrendChart.tsx', tokens: ['overflow-x-auto', 'max-w-full', 'min-w-0'] },
+];
+
+for (const item of layoutFiles) {
+  const src = read(item.path);
+  for (const token of item.tokens) {
+    assert.ok(
+      src.includes(token),
+      `${item.path} must contain mobile responsiveness guard "${token}"`
+    );
+  }
+}
+assert.ok(indexCss.includes('.no-scrollbar'), 'src/index.css must define .no-scrollbar utility');
+console.log(`✓ 5. All ${layoutFiles.length} main view and chart components include mobile overflow & carousel guards`);
+
+console.log('\nALL MOBILE RESPONSIVENESS & NO-ZOOM CHECKS PASSED!');

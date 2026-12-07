@@ -184,9 +184,9 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0 max-w-full">
       {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-lg font-bold text-white tracking-tight">รายการใช้จ่ายบัตรเครดิต</h2>
@@ -241,26 +241,26 @@ export const TransactionList: React.FC<TransactionListProps> = ({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/80 space-y-2.5">
+      <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800/80 space-y-2.5 min-w-0 overflow-hidden">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {/* Search Input */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ค้นหารายการ, ร้านค้า, โน้ต..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition"
+              className="w-full min-w-0 pl-9 pr-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition"
             />
           </div>
 
           {/* Month & Year Filter (Prompt Requirement: ฟิลเตอร์เลือกเดือนปี) */}
-          <div className="relative">
+          <div className="relative min-w-0">
             <select
               value={monthFilter}
               onChange={(e) => setMonthFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
+              className="w-full min-w-0 px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
             >
               <option value="all">ทุกเดือน/ปี (รอบบิล)</option>
               {allAvailableMonths.map((m) => (
@@ -272,11 +272,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           </div>
 
           {/* Card Filter */}
-          <div className="relative">
+          <div className="relative min-w-0">
             <select
               value={cardFilter}
               onChange={(e) => setCardFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
+              className="w-full min-w-0 px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
             >
               <option value="all">ทุกบัตรเครดิต</option>
               {cards.map((c) => (
@@ -288,11 +288,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           </div>
 
           {/* Category Filter */}
-          <div className="relative">
+          <div className="relative min-w-0">
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
+              className="w-full min-w-0 px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
             >
               <option value="all">ทุกหมวดหมู่</option>
               {Object.entries(CATEGORY_INFO).map(([key, info]) => (
@@ -304,11 +304,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           </div>
 
           {/* Tag Filter */}
-          <div className="relative">
+          <div className="relative min-w-0">
             <select
               value={tagFilter}
               onChange={(e) => setTagFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
+              className="w-full min-w-0 px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
             >
               <option value="all">ทุกแท็ก (Tags)</option>
               {allAvailableTags.map((tag) => (
@@ -320,11 +320,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           </div>
 
           {/* Status Filter */}
-          <div className="relative">
+          <div className="relative min-w-0">
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
+              className="w-full min-w-0 px-3 py-2 bg-slate-800/70 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition cursor-pointer"
             >
               <option value="all">สถานะทั้งหมด</option>
               <option value="pending">รอชำระ (ยังไม่จ่าย)</option>
@@ -341,7 +341,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           tagFilter !== 'all' ||
           statusFilter !== 'all' ||
           searchQuery.trim() !== '') && (
-          <div className="flex items-center justify-between text-xs pt-1 px-1 border-t border-slate-800/60 text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 px-1 border-t border-slate-800/60 text-slate-400">
             <span className="flex items-center gap-1.5 flex-wrap">
               <Filter className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
               <span>
@@ -417,7 +417,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             return (
               <div
                 key={tx.id}
-                className="group p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
+                className="group p-3.5 sm:p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0 max-w-full overflow-hidden"
               >
                 {/* Left: Icon, Details */}
                 <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
@@ -505,7 +505,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                 </div>
 
                 {/* Right: Amount & Status & Actions */}
-                <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pt-2 sm:pt-0 border-t border-slate-800/60 sm:border-t-0 shrink-0">
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-2 sm:gap-3 pt-2 sm:pt-0 border-t border-slate-800/60 sm:border-t-0 shrink-0">
                   <div className="text-left sm:text-right">
                     <div className="text-base sm:text-lg font-bold text-white tracking-tight">
                       {formatThaiCurrency(chargeAmount)}

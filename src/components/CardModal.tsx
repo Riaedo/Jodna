@@ -15,6 +15,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { FIRESTORE_LIMITS } from '../services/firestoreSanitizer';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface CardModalProps {
   isOpen: boolean;
@@ -94,6 +95,8 @@ export const CardModal: React.FC<CardModalProps> = ({
   });
   const [newCardTypeInput, setNewCardTypeInput] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+
+  useLockBodyScroll(isOpen);
 
   useEffect(() => {
     setFormError(null);
@@ -273,16 +276,16 @@ export const CardModal: React.FC<CardModalProps> = ({
   const isTailwindGradient = colorGradient.startsWith('from-');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl text-slate-100 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150 overflow-x-hidden">
+      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-[calc(100vw-1.5rem)] max-w-xl p-4 sm:p-6 shadow-2xl text-slate-100 max-h-[90dvh] overflow-y-auto overflow-x-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+        <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-800">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
               <CardIcon className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
                 {initialCard ? 'แก้ไขข้อมูลบัตรเครดิต' : 'เพิ่มบัตรเครดิตใบใหม่'}
               </h3>
               <p className="text-xs text-slate-400">
@@ -291,8 +294,9 @@ export const CardModal: React.FC<CardModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -472,8 +476,8 @@ export const CardModal: React.FC<CardModalProps> = ({
 
           {/* SECTION 1: ประเภทบัตร (Card Type) with EDIT Option */}
           <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/60 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-slate-200 flex items-center gap-1.5 min-w-0">
                 <span>ประเภทบัตร (Card Type)</span>
                 <span className="text-[10px] text-indigo-400 font-mono font-bold bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
                   {cardType}
@@ -482,7 +486,7 @@ export const CardModal: React.FC<CardModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsEditingCardType(!isEditingCardType)}
-                className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition flex items-center gap-1 cursor-pointer ${
+                className={`text-xs font-medium px-2.5 py-1 rounded-lg border transition flex items-center gap-1 cursor-pointer shrink-0 ${
                   isEditingCardType
                     ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/40'
                     : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700 hover:text-white'
@@ -611,14 +615,14 @@ export const CardModal: React.FC<CardModalProps> = ({
 
           {/* SECTION 2: ธีมสีหน้าบัตร (Theme Color) with EDIT / CUSTOM Option */}
           <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/60 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                <Palette className="w-4 h-4 text-indigo-400" />
+                <Palette className="w-4 h-4 text-indigo-400 shrink-0" />
                 <span>ธีมสีหน้าบัตร (Card Face Theme)</span>
               </label>
 
               {/* Mode Switcher: Presets vs Edit/Custom */}
-              <div className="flex items-center bg-slate-800 p-0.5 rounded-xl border border-slate-700 text-xs">
+              <div className="flex items-center bg-slate-800 p-0.5 rounded-xl border border-slate-700 text-xs shrink-0">
                 <button
                   type="button"
                   onClick={() => setThemeTab('presets')}
@@ -725,11 +729,11 @@ export const CardModal: React.FC<CardModalProps> = ({
                 {/* Color Pickers Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-slate-900/90 border border-slate-700/80">
                   {/* From Color */}
-                  <div>
-                    <label className="block text-[11px] text-slate-300 mb-1 font-medium">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] text-slate-300 mb-1 font-medium truncate">
                       สีเริ่มต้น (From)
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <input
                         type="color"
                         value={customFromColor}
@@ -737,7 +741,7 @@ export const CardModal: React.FC<CardModalProps> = ({
                           setCustomFromColor(e.target.value);
                           applyCustomColors(e.target.value, customViaColor, customToColor, customAccent, customDirection);
                         }}
-                        className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
+                        className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0 shrink-0"
                       />
                       <input
                         type="text"
@@ -748,17 +752,17 @@ export const CardModal: React.FC<CardModalProps> = ({
                             applyCustomColors(e.target.value, customViaColor, customToColor, customAccent, customDirection);
                           }
                         }}
-                        className="w-18 px-1.5 py-1 bg-slate-800 border border-slate-700 rounded text-[11px] font-mono text-slate-200 uppercase"
+                        className="min-w-0 flex-1 px-1.5 py-1 bg-slate-800 border border-slate-700 rounded text-[11px] font-mono text-slate-200 uppercase"
                       />
                     </div>
                   </div>
 
                   {/* Via Color */}
-                  <div>
-                    <label className="block text-[11px] text-slate-300 mb-1 font-medium">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] text-slate-300 mb-1 font-medium truncate">
                       สีกลาง (Via)
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <input
                         type="color"
                         value={customViaColor}
@@ -766,7 +770,7 @@ export const CardModal: React.FC<CardModalProps> = ({
                           setCustomViaColor(e.target.value);
                           applyCustomColors(customFromColor, e.target.value, customToColor, customAccent, customDirection);
                         }}
-                        className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
+                        className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0 shrink-0"
                       />
                       <input
                         type="text"
@@ -777,17 +781,17 @@ export const CardModal: React.FC<CardModalProps> = ({
                             applyCustomColors(customFromColor, e.target.value, customToColor, customAccent, customDirection);
                           }
                         }}
-                        className="w-18 px-1.5 py-1 bg-slate-800 border border-slate-700 rounded text-[11px] font-mono text-slate-200 uppercase"
+                        className="min-w-0 flex-1 px-1.5 py-1 bg-slate-800 border border-slate-700 rounded text-[11px] font-mono text-slate-200 uppercase"
                       />
                     </div>
                   </div>
 
                   {/* To Color */}
-                  <div>
-                    <label className="block text-[11px] text-slate-300 mb-1 font-medium">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] text-slate-300 mb-1 font-medium truncate">
                       สีปลายทาง (To)
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <input
                         type="color"
                         value={customToColor}
@@ -795,7 +799,7 @@ export const CardModal: React.FC<CardModalProps> = ({
                           setCustomToColor(e.target.value);
                           applyCustomColors(customFromColor, customViaColor, e.target.value, customAccent, customDirection);
                         }}
-                        className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
+                        className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0 shrink-0"
                       />
                       <input
                         type="text"
@@ -806,17 +810,17 @@ export const CardModal: React.FC<CardModalProps> = ({
                             applyCustomColors(customFromColor, customViaColor, e.target.value, customAccent, customDirection);
                           }
                         }}
-                        className="w-18 px-1.5 py-1 bg-slate-800 border border-slate-700 rounded text-[11px] font-mono text-slate-200 uppercase"
+                        className="min-w-0 flex-1 px-1.5 py-1 bg-slate-800 border border-slate-700 rounded text-[11px] font-mono text-slate-200 uppercase"
                       />
                     </div>
                   </div>
 
                   {/* Accent Highlight Color */}
-                  <div>
-                    <label className="block text-[11px] text-indigo-300 mb-1 font-medium">
+                  <div className="min-w-0">
+                    <label className="block text-[11px] text-indigo-300 mb-1 font-medium truncate">
                       สีไฮไลต์ (Accent)
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
                       <input
                         type="color"
                         value={customAccent}
@@ -824,7 +828,7 @@ export const CardModal: React.FC<CardModalProps> = ({
                           setCustomAccent(e.target.value);
                           applyCustomColors(customFromColor, customViaColor, customToColor, e.target.value, customDirection);
                         }}
-                        className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
+                        className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0 p-0 shrink-0"
                       />
                       <input
                         type="text"
@@ -835,7 +839,7 @@ export const CardModal: React.FC<CardModalProps> = ({
                             applyCustomColors(customFromColor, customViaColor, customToColor, e.target.value, customDirection);
                           }
                         }}
-                        className="w-18 px-1.5 py-1 bg-slate-800 border border-slate-700 rounded text-[11px] font-mono text-indigo-300 uppercase"
+                        className="min-w-0 flex-1 px-1.5 py-1 bg-slate-800 border border-slate-700 rounded text-[11px] font-mono text-indigo-300 uppercase"
                       />
                     </div>
                   </div>
@@ -843,9 +847,9 @@ export const CardModal: React.FC<CardModalProps> = ({
 
                 {/* Gradient Direction Selector */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-slate-400">ทิศทาง:</span>
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       {[
                         { label: '↘ เฉียงลง', val: '135deg' },
                         { label: '→ แนวนอน', val: '90deg' },
@@ -889,7 +893,7 @@ export const CardModal: React.FC<CardModalProps> = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-800">
             <button
               type="button"
               onClick={onClose}

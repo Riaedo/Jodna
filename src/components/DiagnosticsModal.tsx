@@ -6,6 +6,7 @@ import {
   getSystemDiagnosticSummary,
   maskEmail,
 } from '../services/firebase';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface DiagnosticsModalProps {
   isOpen: boolean;
@@ -29,6 +30,8 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
   isOnline,
 }) => {
   const [copied, setCopied] = useState(false);
+
+  useLockBodyScroll(isOpen);
 
   if (!isOpen) return null;
 
@@ -59,15 +62,15 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-x-hidden bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-[calc(100vw-1.5rem)] max-w-xl p-4 sm:p-6 shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto overflow-x-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400">
+        <div className="flex items-start sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 shrink-0">
               <Activity className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-white">
                 สถานะระบบและการเชื่อมต่อ Cloud (Diagnostics)
               </h2>
@@ -79,16 +82,16 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Current Environment Badge */}
-        <div className="flex flex-wrap items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700/50 gap-2">
-          <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-indigo-400" />
+        <div className="flex flex-wrap items-center justify-between p-3 rounded-xl bg-slate-800/60 border border-slate-700/50 gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <Globe className="w-4 h-4 text-indigo-400 shrink-0" />
             <span className="text-xs font-medium text-slate-300">สภาพแวดล้อมปัจจุบัน:</span>
             <span
               className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
@@ -102,7 +105,7 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
               {isVercel ? 'Vercel Deployment' : isAiStudio ? 'Google AI Studio (Cloud Run)' : hostname}
             </span>
           </div>
-          <span className="text-[11px] font-mono text-slate-400 truncate max-w-[200px]">
+          <span className="text-[11px] font-mono text-slate-400 break-all max-w-full">
             {hostname}
           </span>
         </div>
@@ -111,24 +114,24 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
         <div className="space-y-2 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {/* Project ID */}
-            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1 min-w-0">
               <div className="flex items-center gap-1.5 text-slate-400 font-medium text-[11px]">
-                <ShieldCheck className="w-3.5 h-3.5 text-indigo-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                 <span>Firebase Project ID</span>
               </div>
-              <div className="font-mono text-indigo-300 text-xs font-semibold">
+              <div className="font-mono text-indigo-300 text-xs font-semibold break-all">
                 {firebaseAppConfig.projectId}
               </div>
               <div className="text-[10px] text-emerald-400 font-medium">✓ ตรงกันทุก Environment</div>
             </div>
 
             {/* Database ID */}
-            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
+            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1 min-w-0">
               <div className="flex items-center gap-1.5 text-slate-400 font-medium text-[11px]">
-                <Database className="w-3.5 h-3.5 text-cyan-400" />
+                <Database className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span>Firestore Database ID</span>
               </div>
-              <div className="font-mono text-cyan-300 text-[11px] font-semibold truncate" title={firebaseAppConfig.firestoreDatabaseId}>
+              <div className="font-mono text-cyan-300 text-[11px] font-semibold break-all" title={firebaseAppConfig.firestoreDatabaseId}>
                 {firebaseAppConfig.firestoreDatabaseId}
               </div>
               <div className="text-[10px] text-emerald-400 font-medium">✓ เชื่อมต่อฐานข้อมูลหลักชุดเดียวกัน</div>
@@ -136,14 +139,14 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
           </div>
 
           {/* User Account & UID Comparison */}
-          <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-slate-400 font-medium text-[11px]">
-                <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <UserCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>สถานะผู้ใช้งาน (Authentication State)</span>
               </div>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
                   currentUser
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                     : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
@@ -155,17 +158,17 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
 
             {currentUser ? (
               <div className="space-y-1.5 pt-1 text-[11px]">
-                <div className="flex justify-between items-center text-slate-300">
+                <div className="flex flex-wrap justify-between items-center gap-1 text-slate-300">
                   <span className="text-slate-400">ชื่อผู้ใช้:</span>
-                  <span className="font-semibold text-white">{currentUser.displayName || 'Nutsu'}</span>
+                  <span className="font-semibold text-white break-words">{currentUser.displayName || 'Nutsu'}</span>
                 </div>
-                <div className="flex justify-between items-center text-slate-300">
+                <div className="flex flex-wrap justify-between items-center gap-1 text-slate-300">
                   <span className="text-slate-400">อีเมล (ปกปิด):</span>
-                  <span className="font-mono text-slate-200">{maskedEmail || '-'}</span>
+                  <span className="font-mono text-slate-200 break-all">{maskedEmail || '-'}</span>
                 </div>
-                <div className="flex justify-between items-center text-slate-300">
+                <div className="flex flex-wrap justify-between items-center gap-1 text-slate-300">
                   <span className="text-slate-400">Authenticated UID:</span>
-                  <span className="font-mono text-indigo-300 text-[10px] select-all">
+                  <span className="font-mono text-indigo-300 text-[10px] select-all break-all">
                     {currentUser.uid}
                   </span>
                 </div>
@@ -178,18 +181,18 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
           </div>
 
           {/* Firestore Data Status */}
-          <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between text-[11px]">
+          <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
               <span className="text-slate-400">ข้อมูลบัตรเครดิตที่โหลดได้:</span>
               <span className="font-bold text-white text-xs">
                 {cardsCount} ใบ {isCloudDataReady ? '(ตรงกับ Cloud แล้ว)' : '(รอซิงก์)'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
               <span className="text-slate-400">ข้อมูลรายการใช้จ่ายที่โหลดได้:</span>
               <span className="font-bold text-white text-xs">{txsCount} รายการ</span>
             </div>
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
               <span className="text-slate-400">สถานะเครือข่าย & ซิงก์:</span>
               <span className="text-emerald-400 font-medium">
                 {isOnline ? 'ออนไลน์' : 'ออฟไลน์'} • {isCloudDataReady ? 'ซิงก์สมบูรณ์' : isSyncing ? 'กำลังซิงก์...' : 'พร้อมใช้งาน'}
@@ -198,28 +201,28 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
           </div>
 
           {/* Jodna & JodnaOT Account Sharing Status */}
-          <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-            <div className="flex items-center justify-between">
+          <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-slate-300 font-medium text-[11px]">
-                <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-purple-400 shrink-0" />
                 <span>การแชร์บัญชี Google กับ JodnaOT</span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
                 รองรับบัญชีเดียวกัน 100%
               </span>
             </div>
             <div className="text-[11px] text-slate-300 space-y-1 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/80">
-              <div className="flex justify-between items-center text-slate-400">
+              <div className="flex flex-wrap justify-between items-center gap-1 text-slate-400">
                 <span>Jodna Project ID:</span>
-                <span className="font-mono text-indigo-300 font-semibold">gen-lang-client-0967357802</span>
+                <span className="font-mono text-indigo-300 font-semibold break-all">gen-lang-client-0967357802</span>
               </div>
-              <div className="flex justify-between items-center text-slate-400">
+              <div className="flex flex-wrap justify-between items-center gap-1 text-slate-400">
                 <span>JodnaOT Project ID:</span>
-                <span className="font-mono text-purple-300 font-semibold">ultra-lattice-fv4kj</span>
+                <span className="font-mono text-purple-300 font-semibold break-all">ultra-lattice-fv4kj</span>
               </div>
-              <div className="flex justify-between items-center text-slate-400">
+              <div className="flex flex-wrap justify-between items-center gap-1 text-slate-400">
                 <span>Google Account:</span>
-                <span className="font-semibold text-emerald-400">{maskedEmail || 'ใช้บัญชีเดียวกัน (select_account)'}</span>
+                <span className="font-semibold text-emerald-400 break-all">{maskedEmail || 'ใช้บัญชีเดียวกัน (select_account)'}</span>
               </div>
               <p className="text-[10px] text-slate-400 pt-1 leading-relaxed border-t border-slate-800">
                 ✓ ทั้งสองแอปใช้ Google Identity Provider ผู้ใช้สามารถเข้าสู่ระบบด้วย Google Account เดียวกันได้ทันที โดยฐานข้อมูล Firestore ยังคงแยกอิสระเพื่อความปลอดภัย
@@ -228,24 +231,24 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
           </div>
 
           {/* Vercel & Authorized Domains Checklist */}
-          <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-[11px] text-indigo-200 space-y-2">
-            <div className="font-semibold flex items-center justify-between text-indigo-300">
+          <div className="p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-[11px] text-indigo-200 space-y-2 min-w-0">
+            <div className="font-semibold flex flex-wrap items-center justify-between gap-1 text-indigo-300">
               <div className="flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                 <span>Firebase Authentication Authorized Domains Checklist:</span>
               </div>
-              <span className="text-[10px] font-mono text-slate-400">{hostname}</span>
+              <span className="text-[10px] font-mono text-slate-400 break-all">{hostname}</span>
             </div>
             <div className="space-y-1 text-[11px] text-slate-300">
               <div className="flex items-center gap-2">
-                <span className="text-emerald-400 font-bold">✓</span>
+                <span className="text-emerald-400 font-bold shrink-0">✓</span>
                 <span>localhost (Development)</span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-emerald-400 font-bold">✓</span>
-                <span>gen-lang-client-0967357802.firebaseapp.com (Firebase Default)</span>
+              <div className="flex items-start gap-2">
+                <span className="text-emerald-400 font-bold shrink-0">✓</span>
+                <span className="break-all">gen-lang-client-0967357802.firebaseapp.com (Firebase Default)</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className={hostname === 'jodna.vercel.app' ? 'text-emerald-400 font-bold' : 'text-indigo-400 font-bold'}>•</span>
                 <span className="font-semibold text-white">jodna.vercel.app</span>
                 <span className="text-[10px] text-indigo-300">(ต้องเพิ่มใน Firebase Console)</span>
@@ -258,7 +261,7 @@ export const DiagnosticsModal: React.FC<DiagnosticsModalProps> = ({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 pt-2">
+        <div className="flex flex-wrap items-center gap-2 pt-2">
           <button
             type="button"
             onClick={handleCopy}

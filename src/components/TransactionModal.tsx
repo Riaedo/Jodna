@@ -24,6 +24,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { FIRESTORE_LIMITS } from '../services/firestoreSanitizer';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -61,6 +62,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [note, setNote] = useState('');
   const [isPaid, setIsPaid] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useLockBodyScroll(isOpen);
 
   useEffect(() => {
     setTagFeedback(null);
@@ -297,15 +300,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-lg w-full p-6 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150 overflow-x-hidden">
+      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-[calc(100vw-1.5rem)] max-w-lg p-4 sm:p-6 shadow-2xl text-slate-100 max-h-[90dvh] overflow-y-auto overflow-x-hidden">
+        <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-800">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
               <CardIcon className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-lg font-bold text-white tracking-tight">
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
                 {initialData ? 'แก้ไขรายการใช้จ่าย' : 'บันทึกรายการใช้จ่ายบัตรเครดิต'}
               </h3>
               <p className="text-xs text-slate-400">
@@ -314,8 +317,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -417,7 +421,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           {/* Amount & Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                 จำนวนเงิน (บาท) <span className="text-rose-400">*</span>
               </label>
@@ -429,21 +433,21 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                className="w-full min-w-0 px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
                 วันที่ทำรายการ <span className="text-rose-400">*</span>
               </label>
-              <div className="relative">
+              <div className="relative min-w-0">
                 <input
                   type="date"
                   required
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500 transition cursor-pointer"
+                  className="w-full min-w-0 px-3.5 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-indigo-500 transition cursor-pointer"
                 />
               </div>
             </div>
@@ -872,7 +876,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-800">
             <button
               type="button"
               onClick={onClose}

@@ -35,6 +35,7 @@ import {
   CheckCircle2,
   Loader2,
 } from 'lucide-react';
+import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 
 interface ExportCsvModalProps {
   isOpen: boolean;
@@ -210,6 +211,8 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
     printElement(pdfTemplateRef.current, `${brandName} - รายงานสรุปรายการใช้จ่ายบัตรเครดิต`);
   };
 
+  useLockBodyScroll(isOpen);
+
   if (!isOpen) return null;
 
   // Selected period label for display
@@ -224,23 +227,23 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
     >
-      <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl shadow-indigo-950/40 overflow-hidden flex flex-col max-h-[94vh]">
+      <div className="relative w-[calc(100vw-1.5rem)] max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl sm:rounded-3xl shadow-2xl shadow-indigo-950/40 overflow-hidden flex flex-col max-h-[90dvh]">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-800/80 bg-slate-900/95 sticky top-0 z-20 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner">
+        <div className="flex items-center justify-between gap-2 p-4 sm:p-5 border-b border-slate-800/80 bg-slate-900/95 sticky top-0 z-20 backdrop-blur-md">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shadow-inner shrink-0">
               {exportFormat === 'pdf' ? (
                 <FileText className="w-6 h-6 text-indigo-400" />
               ) : (
                 <FileSpreadsheet className="w-6 h-6 text-indigo-400" />
               )}
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-bold text-white tracking-tight flex flex-wrap items-center gap-2">
                 <span>ส่งออกข้อมูล (Export Data)</span>
-                <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 shrink-0">
                   {exportFormat === 'pdf' ? 'PDF Statement Report' : 'CSV for Excel'}
                 </span>
               </h2>
@@ -252,7 +255,7 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
             title="ปิดหน้าต่าง"
           >
             <X className="w-5 h-5" />
@@ -261,30 +264,30 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
 
         {/* Format Switcher Tabs */}
         <div className="bg-slate-950/90 border-b border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setExportFormat('pdf')}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition border cursor-pointer ${
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition border cursor-pointer ${
                 exportFormat === 'pdf'
                   ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30'
                   : 'bg-slate-900/80 text-slate-400 hover:text-white border-slate-800 hover:bg-slate-800'
               }`}
             >
-              <FileText className="w-4 h-4 text-indigo-300" />
+              <FileText className="w-4 h-4 text-indigo-300 shrink-0" />
               <span>1. เอกสารสรุป PDF (สวยงาม ดูง่าย)</span>
             </button>
 
             <button
               type="button"
               onClick={() => setExportFormat('csv')}
-              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition border cursor-pointer ${
+              className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition border cursor-pointer ${
                 exportFormat === 'csv'
                   ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-500 shadow-md shadow-emerald-600/30'
                   : 'bg-slate-900/80 text-slate-400 hover:text-white border-slate-800 hover:bg-slate-800'
               }`}
             >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-300" />
+              <FileSpreadsheet className="w-4 h-4 text-emerald-300 shrink-0" />
               <span>2. ไฟล์ CSV (Excel / ชีต)</span>
             </button>
           </div>
@@ -297,16 +300,16 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-4 sm:p-6 space-y-6 overflow-y-auto custom-scrollbar flex-1">
+        <div className="p-4 sm:p-6 space-y-6 overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 min-w-0">
           {/* SECTION 1: เลือกช่วงเวลา (Date & Billing Cycle Selection) */}
           <div className="p-4 rounded-2xl bg-slate-800/40 border border-slate-700/60 space-y-3.5">
             <div className="flex items-center gap-2 text-white font-semibold text-xs sm:text-sm">
-              <Calendar className="w-4 h-4 text-indigo-400" />
+              <Calendar className="w-4 h-4 text-indigo-400 shrink-0" />
               <span>กำหนดช่วงเวลาของข้อมูล (Date Period)</span>
             </div>
 
             {/* Mode selection pills */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setDateMode('all')}
@@ -507,7 +510,7 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
               </div>
 
               {/* Include summary row toggle */}
-              <div className="pt-2 border-t border-slate-700/50 flex items-center justify-between">
+              <div className="pt-2 border-t border-slate-700/50 flex flex-wrap items-center justify-between gap-2">
                 <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 select-none">
                   <input
                     type="checkbox"
@@ -526,10 +529,10 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
 
           {/* IF FORMAT === 'PDF' -> RENDER STUNNING LIVE PDF TEMPLATE PREVIEW */}
           {exportFormat === 'pdf' ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-300 px-1">
+            <div className="space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 px-1">
                 <div className="flex items-center gap-1.5 font-semibold text-white">
-                  <Sparkles className="w-4 h-4 text-indigo-400" />
+                  <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
                   <span>ตัวอย่างเทมเพลตรายงาน PDF (PDF Document Preview)</span>
                 </div>
                 <span className="text-[11px] text-indigo-300">
@@ -538,7 +541,7 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
               </div>
 
               {/* PDF Container (White Paper Style) */}
-              <div className="p-2 sm:p-4 rounded-2xl bg-slate-950 border border-slate-800 overflow-x-auto">
+              <div className="p-2 sm:p-4 rounded-2xl bg-slate-950 border border-slate-800 overflow-x-auto max-w-full">
                 <div
                   ref={pdfTemplateRef}
                   className="w-full min-w-[700px] max-w-[850px] mx-auto bg-white text-slate-800 p-8 sm:p-10 rounded-xl shadow-2xl space-y-6 font-sans text-left"
@@ -864,7 +867,7 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
             <span>พร้อมส่งออก {stats.count} รายการ ({formatThaiCurrency(stats.total)})</span>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={onClose}

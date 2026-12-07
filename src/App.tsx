@@ -231,7 +231,7 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen text-slate-100 flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white relative bg-[#0b0f19] bg-fixed bg-cover transition-all duration-300"
+      className="min-h-screen w-full max-w-[100vw] overflow-x-hidden text-slate-100 flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white relative bg-[#0b0f19] bg-fixed bg-cover transition-all duration-300"
       style={
         bgImage
           ? {
@@ -254,19 +254,19 @@ export default function App() {
       )}
 
       {/* Main Content Wrapper (Relative to sit above background overlay) */}
-      <div className="relative z-10 flex flex-col min-h-screen">
+      <div className="relative z-10 flex flex-col min-h-screen w-full min-w-0">
         {/* Toast Alert */}
         {toastMessage && (
           <aside
             aria-live="polite"
-            className="fixed bottom-5 right-5 z-50 bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-2xl border border-indigo-500/50 flex items-center gap-3 animate-in slide-in-from-bottom duration-200"
+            className="fixed bottom-4 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 sm:max-w-md z-50 bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-2xl border border-indigo-500/50 flex items-center gap-3 animate-in slide-in-from-bottom duration-200"
           >
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-ping" />
-            <span className="text-sm font-medium">{toastMessage}</span>
+            <span className="text-sm font-medium min-w-0 flex-1 break-words">{toastMessage}</span>
             <button
               type="button"
               onClick={() => setToastMessage(null)}
-              className="text-slate-400 hover:text-white text-xs ml-2 cursor-pointer"
+              className="text-slate-400 hover:text-white text-xs ml-2 cursor-pointer shrink-0"
             >
               ✕
             </button>
@@ -363,7 +363,7 @@ export default function App() {
         </nav>
 
         {/* Main Content View */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+        <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 overflow-x-hidden">
           {activeTab === 'dashboard' ? (
             /* Historical Analytics Dashboard View */
             <HistoricalDashboard
