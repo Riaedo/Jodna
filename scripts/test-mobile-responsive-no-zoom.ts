@@ -102,7 +102,16 @@ const summarySrc = read('src/components/MonthlySummary.tsx');
 assert.ok(!summarySrc.includes('จ่ายแล้วในรอบนี้'), 'MonthlySummary must remove green จ่ายแล้วในรอบนี้ pill button');
 assert.ok(!summarySrc.includes('รวมยอดตามรอบบิลของแต่ละบัตรเครดิต'), 'MonthlySummary must remove redundant subtitle below badge');
 assert.ok(!summarySrc.includes('การคำนวณรอบบิล:'), 'MonthlySummary must remove billing cycle info banner box');
-assert.ok(summarySrc.includes('w-fit') && summarySrc.includes('w-3 h-3'), 'MonthlySummary month selector must be ultra-compact with w-fit and w-3 h-3 icons');
+assert.ok(
+  summarySrc.includes('flex items-center justify-end gap-2 w-full') &&
+    summarySrc.includes('ปี {parsedYear + 543}') &&
+    summarySrc.includes('THAI_MONTHS[parsedMonth - 1]') &&
+    summarySrc.includes('formatYearMonth(parsedYear - 1, 12)') &&
+    summarySrc.includes('formatYearMonth(parsedYear + 1, 1)') &&
+    summarySrc.includes('w-fit') &&
+    summarySrc.includes('w-3 h-3'),
+  'MonthlySummary must render right-aligned split Year (BE) and Month selectors with seamless rollover'
+);
 const pieIdx = summarySrc.indexOf('<CategoryPieChart');
 const statCardsIdx = summarySrc.indexOf('ยอดใช้จ่ายรวม');
 assert.ok(pieIdx > 0 && statCardsIdx > pieIdx, 'CategoryPieChart must be placed above the 2x2 summary stat cards grid');

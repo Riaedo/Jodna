@@ -28,6 +28,21 @@ import {
   BarChart2,
 } from 'lucide-react';
 
+const THAI_MONTHS = [
+  'มกราคม',
+  'กุมภาพันธ์',
+  'มีนาคม',
+  'เมษายน',
+  'พฤษภาคม',
+  'มิถุนายน',
+  'กรกฎาคม',
+  'สิงหาคม',
+  'กันยายน',
+  'ตุลาคม',
+  'พฤศจิกายน',
+  'ธันวาคม',
+] as const;
+
 interface MonthlySummaryProps {
   currentMonth: string; // YYYY-MM
   availableMonths: string[];
@@ -78,16 +93,67 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
     return getTopFrequentItemsForBillingCycle(transactions, cards, currentMonth, 5);
   }, [transactions, cards, currentMonth]);
 
-  // Month navigation
-  const currentIndex = availableMonths.indexOf(currentMonth);
+  // Parse selected YYYY-MM into numeric year & month
+  const [parsedYear, parsedMonth] = useMemo(() => {
+    const parts = currentMonth.split('-');
+    const now = new Date();
+    const y = Number(parts[0]);
+    const m = Number(parts[1]);
+    return [
+      Number.isFinite(y) && y > 1900 ? y : now.getFullYear(),
+      Number.isFinite(m) && m >= 1 && m <= 12 ? m : now.getMonth() + 1,
+    ];
+  }, [currentMonth]);
+
+  // Derive available years from transactions, availableMonths, selected year, and current/adjacent years
+  const availableYears = useMemo(() => {
+    const yearSet = new Set<number>();
+    const nowYear = new Date().getFullYear();
+    yearSet.add(nowYear - 1);
+    yearSet.add(nowYear);
+    yearSet.add(nowYear + 1);
+    yearSet.add(parsedYear);
+
+    for (const m of availableMonths) {
+      const y = Number(m.split('-')[0]);
+      if (Number.isFinite(y) && y > 1900) yearSet.add(y);
+    }
+    for (const tx of transactions) {
+      const cy = Number((tx.billingCycleMonth || '').split('-')[0]);
+      if (Number.isFinite(cy) && cy > 1900) yearSet.add(cy);
+      const dy = Number((tx.date || '').split('-')[0]);
+      if (Number.isFinite(dy) && dy > 1900) yearSet.add(dy);
+    }
+
+    return Array.from(yearSet).sort((a, b) => b - a);
+  }, [availableMonths, transactions, parsedYear]);
+
+  const formatYearMonth = (year: number, month: number) =>
+    `${year}-${String(month).padStart(2, '0')}`;
+
+  const handleSelectYear = (nextYear: number) => {
+    if (!Number.isFinite(nextYear)) return;
+    onChangeMonth(formatYearMonth(nextYear, parsedMonth));
+  };
+
+  const handleSelectMonth = (nextMonth: number) => {
+    if (!Number.isFinite(nextMonth) || nextMonth < 1 || nextMonth > 12) return;
+    onChangeMonth(formatYearMonth(parsedYear, nextMonth));
+  };
+
+  // Seamless month navigation with automatic year rollover
   const handlePrevMonth = () => {
-    if (currentIndex < availableMonths.length - 1) {
-      onChangeMonth(availableMonths[currentIndex + 1]);
+    if (parsedMonth === 1) {
+      onChangeMonth(formatYearMonth(parsedYear - 1, 12));
+    } else {
+      onChangeMonth(formatYearMonth(parsedYear, parsedMonth - 1));
     }
   };
   const handleNextMonth = () => {
-    if (currentIndex > 0) {
-      onChangeMonth(availableMonths[currentIndex - 1]);
+    if (parsedMonth === 12) {
+      onChangeMonth(formatYearMonth(parsedYear + 1, 1));
+    } else {
+      onChangeMonth(formatYearMonth(parsedYear, parsedMonth + 1));
     }
   };
 
@@ -97,7 +163,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
     <div className="space-y-4 min-w-0 max-w-full">
       {/* Header & Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
           <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
             <PieChart className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
@@ -109,48 +175,69 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
           </div>
         </div>
 
-        {/* Ultra-Compact Month Picker Pill */}
-        <div className="inline-flex items-center gap-0.5 bg-slate-900 border border-slate-800 rounded-lg py-1 px-1.5 w-fit self-start sm:self-auto max-w-full min-w-0">
-          <button
-            type="button"
-            onClick={handlePrevMonth}
-            disabled={currentIndex >= availableMonths.length - 1}
-            className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer shrink-0"
-            title="เดือนก่อนหน้า"
-            aria-label="เดือนก่อนหน้า"
-          >
-            <ChevronLeft className="w-3 h-3" />
-          </button>
-
-          <div className="relative inline-flex items-center gap-1 px-1.5 py-0.5 rounded focus-within:ring-1 focus-within:ring-indigo-500/60 min-w-0">
-            <span className="text-xs font-semibold text-slate-200 whitespace-nowrap leading-none pointer-events-none select-none">
-              {formatThaiMonth(currentMonth)}
+        {/* Right-Aligned Split Year & Month Controls */}
+        <div className="flex items-center justify-end gap-2 w-full sm:w-auto min-w-0">
+          {/* 1. Year Selector (Thai Buddhist Era) */}
+          <div className="relative inline-flex items-center gap-1 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-lg py-1 px-2.5 text-xs w-fit shrink-0 focus-within:ring-1 focus-within:ring-indigo-500/60 transition">
+            <span className="text-xs font-semibold text-slate-200 whitespace-nowrap leading-none pointer-events-none select-none tabular-nums">
+              ปี {parsedYear + 543}
             </span>
             <ChevronDown className="w-3 h-3 text-slate-400 shrink-0 pointer-events-none" />
             <select
-              aria-label="เลือกเดือนรอบบิล"
-              value={currentMonth}
-              onChange={(e) => onChangeMonth(e.target.value)}
+              aria-label="เลือกปี พ.ศ."
+              value={parsedYear}
+              onChange={(e) => handleSelectYear(Number(e.target.value))}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             >
-              {availableMonths.map((m) => (
-                <option key={m} value={m} className="bg-slate-900 text-slate-200">
-                  {formatThaiMonth(m)}
+              {availableYears.map((y) => (
+                <option key={y} value={y} className="bg-slate-900 text-slate-200">
+                  ปี {y + 543}
                 </option>
               ))}
             </select>
           </div>
 
-          <button
-            type="button"
-            onClick={handleNextMonth}
-            disabled={currentIndex <= 0}
-            className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer shrink-0"
-            title="เดือนถัดไป"
-            aria-label="เดือนถัดไป"
-          >
-            <ChevronRight className="w-3 h-3" />
-          </button>
+          {/* 2. Month Selector (Thai Month Name + Prev/Next Arrows) */}
+          <div className="inline-flex items-center gap-1 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-lg py-1 px-2 text-xs w-fit shrink-0 transition">
+            <button
+              type="button"
+              onClick={handlePrevMonth}
+              className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
+              title="เดือนก่อนหน้า"
+              aria-label="เดือนก่อนหน้า"
+            >
+              <ChevronLeft className="w-3 h-3" />
+            </button>
+
+            <div className="relative inline-flex items-center gap-1 px-1 py-0.5 rounded focus-within:ring-1 focus-within:ring-indigo-500/60 min-w-0">
+              <span className="text-xs font-semibold text-slate-200 whitespace-nowrap leading-none pointer-events-none select-none">
+                {THAI_MONTHS[parsedMonth - 1]}
+              </span>
+              <ChevronDown className="w-3 h-3 text-slate-400 shrink-0 pointer-events-none" />
+              <select
+                aria-label="เลือกเดือน"
+                value={parsedMonth}
+                onChange={(e) => handleSelectMonth(Number(e.target.value))}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              >
+                {THAI_MONTHS.map((label, idx) => (
+                  <option key={label} value={idx + 1} className="bg-slate-900 text-slate-200">
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNextMonth}
+              className="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer shrink-0"
+              title="เดือนถัดไป"
+              aria-label="เดือนถัดไป"
+            >
+              <ChevronRight className="w-3 h-3" />
+            </button>
+          </div>
         </div>
       </div>
 
