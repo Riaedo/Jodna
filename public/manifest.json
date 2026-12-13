@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Jodnanee'",
+  "short_name": "Jodnanee'",
+  "description": "ระบบติดตามรายการใช้บัตรเครดิต สรุปยอดใช้จ่ายรายเดือน พร้อมแจ้งเตือนกำหนดชำระ วันตัดรอบบิล และส่งออกข้อมูลเป็นไฟล์ CSV",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "icons": [
+    {
+      "src": "/app-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
