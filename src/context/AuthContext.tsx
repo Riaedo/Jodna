@@ -8,7 +8,6 @@ import {
   signOut,
   onAuthStateChanged,
   User,
-  isMobileDevice,
   detectBrowserEnv,
   firebaseAppConfig,
   getAuthErrorMessage,
@@ -44,9 +43,7 @@ export interface AuthContextType {
   registerRetrySync: (handler: (() => void) | null) => void;
   triggerRetrySync: () => void;
   clearAuthError: () => void;
-  signInWithGoogle: (method?: 'auto' | 'popup' | 'redirect') => Promise<void>;
-  signInWithGoogleRedirect: () => Promise<void>;
-  signInWithGooglePopup: () => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -64,8 +61,6 @@ const AuthContext = createContext<AuthContextType>({
   triggerRetrySync: () => {},
   clearAuthError: () => {},
   signInWithGoogle: async () => {},
-  signInWithGoogleRedirect: async () => {},
-  signInWithGooglePopup: async () => {},
   logout: async () => {},
 });
 
@@ -295,58 +290,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Google Sign-In with Redirect (Best for Mobile & strict popup blockers)
-  const signInWithGoogleRedirect = useCallback(async () => {
-    assertSupportedBrowser();
+  // Unified Smart Google Sign-In:
+  // 1. Calls signInWithPopup synchronously inside the user gesture (desktop, mobile & iOS PWA)
+  // 2. Falls back automatically to signInWithRedirect if popup is blocked or unsupported
+  // 3. Silently resets loading state if the user closes/cancels the popup
+  const signInWithGoogle = useCallback(async () => {
     if (isLoginInProgressRef.current) {
-      logAuthDiagnostic('Login Started', { status: 'rejected_already_in_progress', flow: 'Redirect' });
+      logAuthDiagnostic('Login Started', { status: 'rejected_already_in_progress' });
       return;
     }
+
+    setAuthError(null);
+    const env = detectBrowserEnv();
+
+    logAuthDiagnostic('Login Started', {
+      platform: env.isIOS ? 'iOS' : env.isAndroid ? 'Android' : 'Desktop',
+      isInAppBrowser: env.isInAppBrowser,
+      inAppBrowserName: env.inAppBrowserName,
+      flow: 'UnifiedPopupWithRedirectFallback',
+      currentOrigin: typeof window !== 'undefined' ? window.location.origin : '',
+    });
+
+    assertSupportedBrowser();
 
     isLoginInProgressRef.current = true;
     let redirectInitiated = false;
-    setAuthError(null);
-    setSyncStatus('saving');
-
-    try {
-      setRedirectLoginFlag();
-      redirectInitiated = true;
-      logAuthDiagnostic('Redirect Initiated', {
-        provider: 'google.com',
-        currentOrigin: typeof window !== 'undefined' ? window.location.origin : '',
-        currentPath: typeof window !== 'undefined' ? window.location.pathname : '',
-      });
-      await signInWithRedirect(auth, googleProvider);
-    } catch (error: any) {
-      redirectInitiated = false;
-      clearRedirectLoginFlag();
-      logAuthDiagnostic('Auth Error Code', {
-        code: error?.code,
-        message: error?.message,
-      });
-      console.error('signInWithRedirect failed:', error);
-      const parsed = parseAuthError(error);
-      setAuthError(parsed);
-      setSyncErrorDetail(parsed.message);
-      setSyncStatus('error');
-      throw error;
-    } finally {
-      if (!redirectInitiated) {
-        isLoginInProgressRef.current = false;
-      }
-    }
-  }, [assertSupportedBrowser]);
-
-  // Google Sign-In with Popup (Desktop standard)
-  const signInWithGooglePopup = useCallback(async () => {
-    assertSupportedBrowser();
-    if (isLoginInProgressRef.current) {
-      logAuthDiagnostic('Login Started', { status: 'rejected_already_in_progress', flow: 'Popup' });
-      return;
-    }
-
-    isLoginInProgressRef.current = true;
-    setAuthError(null);
     setSyncStatus('saving');
 
     try {
@@ -358,78 +326,80 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           flow: 'Popup',
         });
       }
-    } catch (error: any) {
-      logAuthDiagnostic('Auth Error Code', {
-        code: error?.code,
-        message: error?.message,
-      });
-      console.error('signInWithPopup failed:', error);
-      const parsed = parseAuthError(error);
-      const isUserCancel =
-        error?.code === 'auth/popup-closed-by-user' ||
-        error?.code === 'auth/cancelled-popup-request';
-      setAuthError(parsed);
-      if (isUserCancel && !auth.currentUser) {
-        setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'local');
-      } else {
-        setSyncErrorDetail(parsed.message);
-        setSyncStatus('error');
+    } catch (popupErr: any) {
+      const code = popupErr?.code || '';
+
+      // User intentionally closed or cancelled the popup -> silently reset state without error or redirect
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        logAuthDiagnostic('Auth Error Code', {
+          code,
+          action: 'silent_cancel_reset',
+        });
+        setAuthError(null);
+        if (!auth.currentUser) {
+          setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'local');
+        }
+        return;
       }
-      throw error;
+
+      // Popup blocked or unsupported environment -> automatically fall back to signInWithRedirect
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        logAuthDiagnostic('Auth Error Code', {
+          code,
+          fallback: 'signInWithRedirect',
+        });
+        try {
+          setRedirectLoginFlag();
+          redirectInitiated = true;
+          logAuthDiagnostic('Redirect Initiated', {
+            provider: 'google.com',
+            reason: code,
+            currentOrigin: typeof window !== 'undefined' ? window.location.origin : '',
+            currentPath: typeof window !== 'undefined' ? window.location.pathname : '',
+          });
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr: any) {
+          redirectInitiated = false;
+          clearRedirectLoginFlag();
+          logAuthDiagnostic('Auth Error Code', {
+            source: 'signInWithRedirect_fallback',
+            code: redirectErr?.code,
+            message: redirectErr?.message,
+          });
+          console.error('signInWithRedirect fallback failed:', redirectErr);
+          const parsed = parseAuthError(redirectErr);
+          setAuthError(parsed);
+          setSyncErrorDetail(parsed.message);
+          setSyncStatus('error');
+          throw redirectErr;
+        }
+      }
+
+      // Genuine auth error (e.g. unauthorized-domain, network-request-failed)
+      logAuthDiagnostic('Auth Error Code', {
+        source: 'signInWithPopup',
+        code,
+        message: popupErr?.message,
+      });
+      console.error('signInWithGoogle failed:', popupErr);
+      const parsed = parseAuthError(popupErr);
+      setAuthError(parsed);
+      setSyncErrorDetail(parsed.message);
+      setSyncStatus('error');
+      throw popupErr;
     } finally {
-      isLoginInProgressRef.current = false;
+      if (!redirectInitiated) {
+        isLoginInProgressRef.current = false;
+      }
     }
   }, [assertSupportedBrowser]);
-
-  // Smart Google Sign-In (Auto-detects Mobile vs PC, with automatic Popup-to-Redirect fallback)
-  const signInWithGoogle = useCallback(
-    async (method: 'auto' | 'popup' | 'redirect' = 'auto') => {
-      setAuthError(null);
-      const env = detectBrowserEnv();
-
-      logAuthDiagnostic('Login Started', {
-        platform: env.isIOS ? 'iOS' : env.isAndroid ? 'Android' : 'Desktop',
-        isMobile: isMobileDevice(),
-        isInAppBrowser: env.isInAppBrowser,
-        inAppBrowserName: env.inAppBrowserName,
-        method,
-        flow: method === 'redirect' || (method === 'auto' && isMobileDevice()) ? 'Redirect' : 'Popup',
-        currentOrigin: typeof window !== 'undefined' ? window.location.origin : '',
-      });
-
-      assertSupportedBrowser();
-
-      // If explicit redirect or mobile device, use redirect
-      if (method === 'redirect' || (method === 'auto' && isMobileDevice())) {
-        return signInWithGoogleRedirect();
-      }
-
-      // If explicit popup requested
-      if (method === 'popup') {
-        return signInWithGooglePopup();
-      }
-
-      // Otherwise try popup first on desktop, with automatic fallback to redirect (JodnaOT flow)
-      try {
-        await signInWithGooglePopup();
-      } catch (popupErr: any) {
-        if (
-          popupErr?.code === 'auth/popup-blocked' ||
-          popupErr?.code === 'auth/popup-closed-by-user' ||
-          popupErr?.code === 'auth/cancelled-popup-request'
-        ) {
-          console.warn('Popup interrupted, falling back to redirect flow...');
-          logAuthDiagnostic('Auth Error Code', {
-            code: popupErr.code,
-            fallback: 'signInWithRedirect',
-          });
-          return signInWithGoogleRedirect();
-        }
-        throw popupErr;
-      }
-    },
-    [assertSupportedBrowser, signInWithGooglePopup, signInWithGoogleRedirect]
-  );
 
   const logout = useCallback(async () => {
     try {
@@ -464,8 +434,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         triggerRetrySync,
         clearAuthError,
         signInWithGoogle,
-        signInWithGoogleRedirect,
-        signInWithGooglePopup,
         logout,
       }}
     >

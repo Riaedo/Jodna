@@ -400,6 +400,8 @@ export const getAuthErrorMessage = (error: any): string => {
   switch (code) {
     case 'auth/popup-blocked':
       return 'เบราว์เซอร์บล็อกหน้าต่าง Pop-up กำลังเปลี่ยนไปใช้การเข้าสู่ระบบแบบเต็มหน้าจอ...';
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'สภาพแวดล้อมนี้ไม่รองรับหน้าต่าง Pop-up กำลังเปลี่ยนไปใช้การเข้าสู่ระบบแบบเต็มหน้าจอ...';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'ยกเลิกการเข้าสู่ระบบแล้ว';

@@ -7,6 +7,7 @@ import { SyncState } from '../components/Header';
 import { useAuth } from '../context/AuthContext';
 import {
   logAuthDiagnostic,
+  getAuthErrorMessage,
   subscribeUserCards,
   subscribeUserTransactions,
   subscribeUserProfile,
@@ -417,10 +418,10 @@ export const useCloudSync = ({ showToast }: UseCloudSyncOptions): CloudSyncRetur
   // Auth Handlers delegating directly to AuthContext
   const handleLogin = useCallback(async () => {
     try {
-      await signInWithGoogle('auto');
+      await signInWithGoogle();
     } catch (err: any) {
       if (err?.message) {
-        showToast(err.message);
+        showToast(getAuthErrorMessage(err));
       }
     }
   }, [signInWithGoogle, showToast]);

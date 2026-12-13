@@ -350,7 +350,7 @@ export const BrandCustomizationModal: React.FC<BrandCustomizationModalProps> = (
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-900/95 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sticky bottom-0 z-10 backdrop-blur-md shrink-0">
+        <div className="p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 border-t border-slate-800 bg-slate-900/95 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sticky bottom-0 z-10 backdrop-blur-md shrink-0">
           <button
             type="button"
             onClick={handleResetToDefault}

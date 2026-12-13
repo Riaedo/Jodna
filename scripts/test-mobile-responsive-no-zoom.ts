@@ -125,4 +125,47 @@ assert.ok(
 );
 console.log('✓ 6. MonthlySummary & CategoryPieChart ultra-compact header, month selector, and category legend verified');
 
+// 7. Verify iOS PWA Standalone Safe-Area Support
+const headerSrc = read('src/components/Header.tsx');
+assert.ok(
+  headerSrc.includes('pt-[env(safe-area-inset-top)]') &&
+    headerSrc.includes('bg-[#0b0f19]/95') &&
+    headerSrc.includes('min-h-16 sm:min-h-20'),
+  'Header must apply top safe-area inset padding, #0b0f19/95 status bar backdrop, and non-clipping min-h'
+);
+const appSrc = read('src/App.tsx');
+assert.ok(
+  appSrc.includes('pb-[env(safe-area-inset-bottom)]'),
+  'App main wrapper must include bottom safe-area padding for iPhone home indicator'
+);
+assert.ok(
+  indexHtml.includes('viewport-fit=cover') &&
+    indexHtml.includes('name="apple-mobile-web-app-status-bar-style" content="black-translucent"'),
+  'index.html must preserve viewport-fit=cover and black-translucent iOS status bar style'
+);
+console.log('✓ 7. iOS PWA safe-area top/bottom insets and status bar blending verified');
+
+// 8. Verify Unified Single-Button Google Sign-In UI & Smart Fallback Logic
+const authBtnSrc = read('src/components/UserAuthButton.tsx');
+assert.ok(
+  !authBtnSrc.includes('เลือกวิธีเข้าสู่ระบบ') &&
+    !authBtnSrc.includes('signInWithGoogleRedirect') &&
+    !authBtnSrc.includes('signInWithGooglePopup') &&
+    authBtnSrc.includes('onClick={handleSignIn}') &&
+    authBtnSrc.includes('<span>เข้าสู่ระบบ</span>'),
+  'UserAuthButton must show only a single compact Google Sign-In button without Popup/Redirect dropdown'
+);
+const authCtxSrc = read('src/context/AuthContext.tsx');
+assert.ok(
+  authCtxSrc.includes('signInWithPopup(auth, googleProvider)') &&
+    authCtxSrc.includes("code === 'auth/popup-blocked'") &&
+    authCtxSrc.includes("code === 'auth/operation-not-supported-in-this-environment'") &&
+    authCtxSrc.includes('signInWithRedirect(auth, googleProvider)') &&
+    authCtxSrc.includes("code === 'auth/popup-closed-by-user'") &&
+    authCtxSrc.includes("code === 'auth/cancelled-popup-request'") &&
+    authCtxSrc.includes('getRedirectResult(auth)'),
+  'AuthContext must use unified popup-first signInWithGoogle with redirect fallback and silent user-cancel reset'
+);
+console.log('✓ 8. Unified single-button Google Sign-In UI and smart popup-to-redirect logic verified');
+
 console.log('\nALL MOBILE RESPONSIVENESS & NO-ZOOM CHECKS PASSED!');

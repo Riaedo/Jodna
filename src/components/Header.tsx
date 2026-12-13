@@ -112,9 +112,9 @@ export const Header: React.FC<HeaderProps> = ({
   }, [isMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 w-full max-w-[100vw] bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <header className="sticky top-0 z-40 w-full max-w-[100vw] bg-[#0b0f19]/95 backdrop-blur-md border-b border-slate-800 pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2 h-16 sm:h-20 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-h-16 sm:min-h-20 py-2 min-w-0">
           {/* Brand Logo, Name & Tagline (Customizable via onOpenBrandModal) */}
           <button
             type="button"
@@ -304,7 +304,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Hamburger Dropdown Menu */}
               {isMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto overflow-x-hidden bg-slate-900/95 border border-slate-700/90 rounded-2xl shadow-2xl shadow-black/70 p-3 space-y-2 backdrop-blur-md z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden bg-slate-900/95 border border-slate-700/90 rounded-2xl shadow-2xl shadow-black/70 p-3 space-y-2 backdrop-blur-md z-50 animate-in fade-in zoom-in-95 duration-150">
                   {/* Menu Header */}
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800 px-1">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-white">

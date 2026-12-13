@@ -861,7 +861,7 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
         </div>
 
         {/* Modal Actions Footer */}
-        <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-900/95 flex flex-col sm:flex-row items-center justify-between gap-3 sticky bottom-0 z-20 backdrop-blur-md">
+        <div className="p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-5 border-t border-slate-800 bg-slate-900/95 flex flex-col sm:flex-row items-center justify-between gap-3 sticky bottom-0 z-20 backdrop-blur-md">
           <div className="text-xs text-slate-400 flex items-center gap-1.5 self-start sm:self-auto">
             <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
             <span>พร้อมส่งออก {stats.count} รายการ ({formatThaiCurrency(stats.total)})</span>

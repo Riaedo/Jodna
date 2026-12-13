@@ -254,12 +254,12 @@ export default function App() {
       )}
 
       {/* Main Content Wrapper (Relative to sit above background overlay) */}
-      <div className="relative z-10 flex flex-col min-h-screen w-full min-w-0">
+      <div className="relative z-10 flex flex-col min-h-screen w-full min-w-0 pb-[env(safe-area-inset-bottom)]">
         {/* Toast Alert */}
         {toastMessage && (
           <aside
             aria-live="polite"
-            className="fixed bottom-4 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 sm:max-w-md z-50 bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-2xl border border-indigo-500/50 flex items-center gap-3 animate-in slide-in-from-bottom duration-200"
+            className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-3 right-3 sm:left-auto sm:bottom-[calc(env(safe-area-inset-bottom)+1.25rem)] sm:right-5 sm:max-w-md z-50 bg-slate-800 text-white px-4 py-3 rounded-2xl shadow-2xl border border-indigo-500/50 flex items-center gap-3 animate-in slide-in-from-bottom duration-200"
           >
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-ping" />
             <span className="text-sm font-medium min-w-0 flex-1 break-words">{toastMessage}</span>
@@ -277,7 +277,7 @@ export default function App() {
         {isAuthLoading && (
           <aside
             aria-live="polite"
-            className="bg-indigo-600/95 text-white text-xs font-semibold py-2.5 px-4 text-center flex items-center justify-center gap-2 sticky top-0 z-50 shadow-lg backdrop-blur border-b border-indigo-400/30"
+            className="bg-indigo-600/95 text-white text-xs font-semibold py-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] px-4 text-center flex items-center justify-center gap-2 sticky top-0 z-50 shadow-lg backdrop-blur border-b border-indigo-400/30"
           >
             <Loader2 className="w-4 h-4 animate-spin text-white shrink-0" />
             <span>กำลังตรวจสอบสถานะการเข้าสู่ระบบกับ Google กรุณารอสักครู่...</span>
