@@ -7,14 +7,7 @@ import {
   CATEGORY_INFO,
   getTransactionBillingCycleMonth,
 } from '../utils/cardUtils';
-import {
-  CSV_COLUMNS,
-  CsvExportFilterOptions,
-  generateCsvContent,
-  downloadCsvFile,
-  filterTransactionsForExport,
-} from '../utils/csvExport';
-import { downloadElementAsPdf, printElement } from '../utils/pdfExport';
+import type { CsvExportFilterOptions, CsvExportColumnOption } from '../utils/csvExport';
 import {
   X,
   Download,
@@ -36,6 +29,24 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+
+// Static UI metadata for column picker so csvExport.ts is only loaded via dynamic import() on Export click
+const CSV_COLUMNS: CsvExportColumnOption[] = [
+  { id: 'date', label: 'วันที่ทำรายการ', description: 'YYYY-MM-DD', defaultSelected: true },
+  { id: 'title', label: 'ชื่อรายการ', description: 'รายละเอียดการใช้จ่าย', defaultSelected: true },
+  { id: 'amount', label: 'จำนวนเงิน (บาท)', description: 'ตัวเลขยอดใช้จ่าย', defaultSelected: true },
+  { id: 'cardName', label: 'บัตรเครดิต', description: 'ชื่อบัตรที่ใช้รูด', defaultSelected: true },
+  { id: 'bank', label: 'ธนาคาร', description: 'ธนาคารผู้ออกบัตร', defaultSelected: true },
+  { id: 'last4', label: 'เลขท้าย 4 ตัว', description: '•••• 1234', defaultSelected: true },
+  { id: 'category', label: 'หมวดหมู่', description: 'อาหาร, ช้อปปิ้ง ฯลฯ', defaultSelected: true },
+  { id: 'billingCycle', label: 'รอบบิล', description: 'รอบเดือนที่เรียกเก็บ (YYYY-MM)', defaultSelected: true },
+  { id: 'status', label: 'สถานะชำระ', description: 'รอชำระ / ชำระแล้ว', defaultSelected: true },
+  { id: 'paidDate', label: 'วันที่ชำระเงิน', description: 'วันที่กดชำระแล้ว', defaultSelected: false },
+  { id: 'type', label: 'ประเภทรายการ', description: 'รายการปกติ / ผ่อนชำระ', defaultSelected: true },
+  { id: 'installmentInfo', label: 'งวดผ่อนชำระ', description: 'เช่น งวดที่ 2/10', defaultSelected: true },
+  { id: 'installmentMonthly', label: 'ยอดผ่อนต่อเดือน', description: 'ยอดจ่ายต่องวด', defaultSelected: false },
+  { id: 'note', label: 'หมายเหตุ', description: 'บันทึกเพิ่มเติม', defaultSelected: true },
+];
 
 interface ExportCsvModalProps {
   isOpen: boolean;
@@ -136,10 +147,31 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
     ]
   );
 
-  // Filtered transactions for both PDF and CSV
+  // Filtered transactions for preview (lightweight inline filter; csvExport.ts loads only on Export click)
   const filteredTxs = useMemo(() => {
     if (!isOpen) return [];
-    const list = filterTransactionsForExport(transactions, cards, filterOptions);
+    const list = transactions.filter((tx) => {
+      if (filterOptions.dateMode === 'cycle' && filterOptions.selectedCycleMonth) {
+        if (getTransactionBillingCycleMonth(tx, cards) !== filterOptions.selectedCycleMonth) {
+          return false;
+        }
+      } else if (filterOptions.dateMode === 'custom') {
+        if (filterOptions.startDate && tx.date < filterOptions.startDate) return false;
+        if (filterOptions.endDate && tx.date > filterOptions.endDate) return false;
+      }
+      if (filterOptions.cardId && filterOptions.cardId !== 'all' && tx.cardId !== filterOptions.cardId) {
+        return false;
+      }
+      if (filterOptions.status && filterOptions.status !== 'all') {
+        if (filterOptions.status === 'pending' && tx.isPaid) return false;
+        if (filterOptions.status === 'paid' && !tx.isPaid) return false;
+        if (filterOptions.status === 'installment' && !tx.isInstallment) return false;
+      }
+      if (filterOptions.category && filterOptions.category !== 'all' && tx.category !== filterOptions.category) {
+        return false;
+      }
+      return true;
+    });
     return list.sort((a, b) => b.date.localeCompare(a.date));
   }, [isOpen, transactions, cards, filterOptions]);
 
@@ -160,12 +192,6 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
     return { total, paid, pending, installmentTotal, count: filteredTxs.length };
   }, [filteredTxs]);
 
-  // CSV content generation
-  const { csvString } = useMemo(() => {
-    if (!isOpen || exportFormat !== 'csv') return { csvString: '' };
-    return generateCsvContent(transactions, cards, filterOptions);
-  }, [isOpen, exportFormat, transactions, cards, filterOptions]);
-
   // Suggested file names
   const baseFileTitle = useMemo(() => {
     const today = new Date().toISOString().split('T')[0];
@@ -178,13 +204,21 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
     return `${brandName.replace(/\s+/g, '_')}_Statement_All_${today}`;
   }, [dateMode, selectedCycleMonth, startDate, endDate, brandName]);
 
-  const handleDownloadCsv = () => {
-    downloadCsvFile(csvString, `${baseFileTitle}.csv`);
-    onClose();
+  const handleDownloadCsv = async () => {
+    try {
+      const { generateCsvContent, downloadCsvFile } = await import('../utils/csvExport');
+      const { csvString } = generateCsvContent(transactions, cards, filterOptions);
+      downloadCsvFile(csvString, `${baseFileTitle}.csv`);
+      onClose();
+    } catch (e) {
+      console.error('CSV export failed:', e);
+    }
   };
 
   const handleCopyCsv = async () => {
     try {
+      const { generateCsvContent } = await import('../utils/csvExport');
+      const { csvString } = generateCsvContent(transactions, cards, filterOptions);
       await navigator.clipboard.writeText(csvString);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
@@ -197,6 +231,7 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
     if (!pdfTemplateRef.current) return;
     try {
       setIsGeneratingPdf(true);
+      const { downloadElementAsPdf } = await import('../utils/pdfExport');
       await downloadElementAsPdf(pdfTemplateRef.current, `${baseFileTitle}.pdf`);
       onClose();
     } catch (e) {
@@ -206,9 +241,14 @@ export const ExportCsvModal: React.FC<ExportCsvModalProps> = ({
     }
   };
 
-  const handlePrintPdf = () => {
+  const handlePrintPdf = async () => {
     if (!pdfTemplateRef.current) return;
-    printElement(pdfTemplateRef.current, `${brandName} - รายงานสรุปรายการใช้จ่ายบัตรเครดิต`);
+    try {
+      const { printElement } = await import('../utils/pdfExport');
+      printElement(pdfTemplateRef.current, `${brandName} - รายงานสรุปรายการใช้จ่ายบัตรเครดิต`);
+    } catch (e) {
+      console.error('PDF print failed:', e);
+    }
   };
 
   useLockBodyScroll(isOpen);

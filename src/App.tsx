@@ -13,11 +13,11 @@ import { CardSlider } from './components/CardSlider';
 import { MonthlySummary } from './components/MonthlySummary';
 import { TransactionList } from './components/TransactionList';
 import { ConfirmModal } from './components/ConfirmModal';
-import { HistoricalDashboard } from './components/HistoricalDashboard';
-import { BrandCustomizationModal } from './components/BrandCustomizationModal';
 import { ConflictModal } from './components/ConflictModal';
-import { DiagnosticsModal } from './components/DiagnosticsModal';
 
+const HistoricalDashboard = lazy(() =>
+  import('./components/HistoricalDashboard').then((m) => ({ default: m.HistoricalDashboard }))
+);
 const TransactionModal = lazy(() =>
   import('./components/TransactionModal').then((m) => ({ default: m.TransactionModal }))
 );
@@ -33,8 +33,13 @@ const BackgroundModal = lazy(() =>
 const InstallmentPlansModal = lazy(() =>
   import('./components/InstallmentPlansModal').then((m) => ({ default: m.InstallmentPlansModal }))
 );
+const BrandCustomizationModal = lazy(() =>
+  import('./components/BrandCustomizationModal').then((m) => ({ default: m.BrandCustomizationModal }))
+);
+const DiagnosticsModal = lazy(() =>
+  import('./components/DiagnosticsModal').then((m) => ({ default: m.DiagnosticsModal }))
+);
 import { BarChart3, Loader2, LayoutDashboard, Receipt } from 'lucide-react';
-import { firebaseAppConfig } from './services/firebase';
 
 import { ConfirmDialogState } from './hooks/storageKeys';
 import { useCloudSync, useCloudFirestoreSync } from './hooks/useCloudSync';
@@ -365,40 +370,34 @@ export default function App() {
         {/* Main Content View */}
         <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 overflow-x-hidden">
           {activeTab === 'dashboard' ? (
-            /* Historical Analytics Dashboard View */
-            <HistoricalDashboard
-              transactions={transactions}
-              cards={cards}
-              allMonths={historicalPastMonths}
-              onSelectMonthToInspect={handleInspectMonth}
-            />
+            /* Historical Analytics Dashboard View (Lazy-loaded on tab switch) */
+            <Suspense fallback={null}>
+              <HistoricalDashboard
+                transactions={transactions}
+                cards={cards}
+                allMonths={historicalPastMonths}
+                onSelectMonthToInspect={handleInspectMonth}
+              />
+            </Suspense>
           ) : activeTab === 'records' ? (
-            /* Dedicated Records View (Transaction List Only) */
+            /* Dedicated Records View (Transaction List Only — local-first instant render) */
             <section aria-label="Transaction Records">
-              {currentUser && !isCloudDataReady && transactions.length === 0 && cards.length === 0 ? (
-                <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center justify-center gap-3">
-                  <Loader2 className="w-8 h-8 text-indigo-400 animate-spin" />
-                  <p className="text-sm font-semibold text-white">กำลังโหลดรายการใช้จ่ายของคุณจากคลาวด์...</p>
-                  <p className="text-xs text-slate-400">กำลังเชื่อมต่อฐานข้อมูล Firestore ({firebaseAppConfig.projectId})</p>
-                </div>
-              ) : (
-                <TransactionList
-                  transactions={transactions}
-                  cards={cards}
-                  selectedCardId={selectedCardId}
-                  availableMonths={availableMonths}
-                  currentMonth={currentMonth}
-                  inspectedMonthTrigger={inspectedMonthTrigger}
-                  onTogglePaid={handleTogglePaid}
-                  onEditTransaction={handleEditTransaction}
-                  onDeleteTransaction={handleDeleteTransaction}
-                  onOpenNewTxModal={handleOpenNewTxModal}
-                  onOpenInstallmentModal={() => setIsInstallmentModalOpen(true)}
-                />
-              )}
+              <TransactionList
+                transactions={transactions}
+                cards={cards}
+                selectedCardId={selectedCardId}
+                availableMonths={availableMonths}
+                currentMonth={currentMonth}
+                inspectedMonthTrigger={inspectedMonthTrigger}
+                onTogglePaid={handleTogglePaid}
+                onEditTransaction={handleEditTransaction}
+                onDeleteTransaction={handleDeleteTransaction}
+                onOpenNewTxModal={handleOpenNewTxModal}
+                onOpenInstallmentModal={() => setIsInstallmentModalOpen(true)}
+              />
             </section>
           ) : (
-            /* Overview View (Summary, Cards & Analytics Only — No Transaction List) */
+            /* Overview View (Summary, Cards & Analytics Only — local-first instant render) */
             <>
               {/* 1. Due Date Alert Banner */}
               <section aria-label="Due Alerts">
@@ -411,25 +410,17 @@ export default function App() {
 
               {/* 2. Visual Credit Cards Section */}
               <section aria-label="Credit Cards Overview">
-                {currentUser && !isCloudDataReady && cards.length === 0 ? (
-                  <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center justify-center gap-3">
-                    <Loader2 className="w-8 h-8 text-indigo-400 animate-spin" />
-                    <p className="text-sm font-semibold text-white">กำลังโหลดข้อมูลบัตรเครดิตของคุณจากคลาวด์...</p>
-                    <p className="text-xs text-slate-400">กำลังเชื่อมต่อฐานข้อมูล Firestore ({firebaseAppConfig.projectId})</p>
-                  </div>
-                ) : (
-                  <CardSlider
-                    cards={cards}
-                    dueStatuses={dueStatuses}
-                    cardBillingDetails={cardBillingDetails}
-                    selectedCardId={selectedCardId}
-                    onSelectCard={setSelectedCardId}
-                    onOpenAddCard={handleOpenAddCardModal}
-                    onOpenEditCard={handleOpenEditCardModal}
-                    onDeleteCard={handleDeleteCard}
-                    onReorderCards={handleReorderCards}
-                  />
-                )}
+                <CardSlider
+                  cards={cards}
+                  dueStatuses={dueStatuses}
+                  cardBillingDetails={cardBillingDetails}
+                  selectedCardId={selectedCardId}
+                  onSelectCard={setSelectedCardId}
+                  onOpenAddCard={handleOpenAddCardModal}
+                  onOpenEditCard={handleOpenEditCardModal}
+                  onDeleteCard={handleDeleteCard}
+                  onReorderCards={handleReorderCards}
+                />
               </section>
 
               {/* 3. Monthly Cycle Summary & Analytics */}
@@ -510,14 +501,18 @@ export default function App() {
           </Suspense>
         )}
 
-        <BrandCustomizationModal
-          isOpen={isBrandModalOpen}
-          onClose={() => setIsBrandModalOpen(false)}
-          brandName={brandName}
-          brandLogo={brandLogo}
-          brandTagline={brandTagline}
-          onSaveBrand={handleSaveBrand}
-        />
+        {isBrandModalOpen && (
+          <Suspense fallback={null}>
+            <BrandCustomizationModal
+              isOpen={isBrandModalOpen}
+              onClose={() => setIsBrandModalOpen(false)}
+              brandName={brandName}
+              brandLogo={brandLogo}
+              brandTagline={brandTagline}
+              onSaveBrand={handleSaveBrand}
+            />
+          </Suspense>
+        )}
 
         {isInstallmentModalOpen && (
           <Suspense fallback={null}>
@@ -567,16 +562,20 @@ export default function App() {
           onResolve={handleResolveConflict}
         />
 
-        <DiagnosticsModal
-          isOpen={isDiagnosticsModalOpen}
-          onClose={() => setIsDiagnosticsModalOpen(false)}
-          currentUser={currentUser}
-          cardsCount={cards.length}
-          txsCount={transactions.length}
-          isCloudDataReady={isCloudDataReady}
-          isSyncing={isSyncing}
-          isOnline={isOnline}
-        />
+        {isDiagnosticsModalOpen && (
+          <Suspense fallback={null}>
+            <DiagnosticsModal
+              isOpen={isDiagnosticsModalOpen}
+              onClose={() => setIsDiagnosticsModalOpen(false)}
+              currentUser={currentUser}
+              cardsCount={cards.length}
+              txsCount={transactions.length}
+              isCloudDataReady={isCloudDataReady}
+              isSyncing={isSyncing}
+              isOnline={isOnline}
+            />
+          </Suspense>
+        )}
       </div>
     </div>
   );

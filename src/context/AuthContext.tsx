@@ -110,8 +110,9 @@ export function parseAuthError(err: any): AuthErrorInfo {
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [user, setUser] = useState<User | null>(() => auth.currentUser);
+  // Non-blocking local-first startup: never hold up initial UI render waiting for remote auth/redirect resolution
+  const [loading, setLoading] = useState<boolean>(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [syncErrorDetail, setSyncErrorDetail] = useState<string | null>(null);
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
@@ -123,15 +124,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     let isMounted = true;
-    let authSettled = false;
-    let redirectSettled = false;
     const pending = isRedirectLoginPending();
-
-    const maybeFinishLoading = () => {
-      if (isMounted && authSettled && redirectSettled) {
-        setLoading(false);
-      }
-    };
 
     if (pending) {
       logAuthDiagnostic('Redirect Returned', {
@@ -141,20 +134,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     }
 
-    // 1. Process result from redirect login on page mount (with authStateReady + 8s timeout safeguard)
-    const resolveRedirect = async () => {
+    // 1. Run getRedirectResult(auth) asynchronously in the background without blocking initial UI render
+    const resolveRedirectInBackground = async () => {
       try {
-        if (typeof (auth as any).authStateReady === 'function') {
-          try {
-            await Promise.race([
-              (auth as any).authStateReady(),
-              new Promise((resolve) => setTimeout(resolve, 4000)),
-            ]);
-          } catch (readyErr) {
-            console.warn('authStateReady notice:', readyErr);
-          }
-        }
-
         const result = await Promise.race([
           getRedirectResult(auth),
           new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000)),
@@ -198,9 +180,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (error: any) {
         clearRedirectLoginFlag();
         isLoginInProgressRef.current = false;
+        const code = error?.code || '';
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          return;
+        }
         logAuthDiagnostic('Auth Error Code', {
           source: 'getRedirectResult',
-          code: error?.code,
+          code,
           message: error?.message,
         });
         console.error('Redirect sign-in error:', error);
@@ -208,15 +194,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setAuthError(parseAuthError(error));
           setSyncStatus('error');
         }
-      } finally {
-        redirectSettled = true;
-        maybeFinishLoading();
       }
     };
 
-    resolveRedirect();
+    void resolveRedirectInBackground();
 
-    // 2. Auth state observer (Single Source of Truth)
+    // 2. Auth state observer (Single Source of Truth — updates silently in background)
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       if (!isMounted) return;
       logAuthDiagnostic('Auth State Changed', {
@@ -243,11 +226,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'local');
       }
 
-      authSettled = true;
-      // Release loading immediately if user is already resolved or redirect check settled
-      if (currentUser || redirectSettled) {
-        setLoading(false);
-      }
+      setLoading(false);
     });
 
     return () => {

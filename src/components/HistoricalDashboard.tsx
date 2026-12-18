@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { CreditCard, Transaction } from '../types';
 import {
   calculateHistoricalDashboard,
@@ -22,8 +22,13 @@ import {
   Sparkles,
   PieChart,
 } from 'lucide-react';
-import { CategoryTrendLineChart } from './CategoryTrendLineChart';
-import { YearOverYearTrendChart } from './YearOverYearTrendChart';
+
+const CategoryTrendLineChart = lazy(() =>
+  import('./CategoryTrendLineChart').then((m) => ({ default: m.CategoryTrendLineChart }))
+);
+const YearOverYearTrendChart = lazy(() =>
+  import('./YearOverYearTrendChart').then((m) => ({ default: m.YearOverYearTrendChart }))
+);
 
 interface HistoricalDashboardProps {
   transactions: Transaction[];
@@ -338,18 +343,22 @@ export const HistoricalDashboard: React.FC<HistoricalDashboardProps> = ({
       </div>
 
       {/* Visual Breakdown by Category Month-over-Month Line Chart */}
-      <CategoryTrendLineChart
-        transactions={transactions}
-        trends={data.trends}
-        onSelectMonth={onSelectMonthToInspect}
-      />
+      <Suspense fallback={null}>
+        <CategoryTrendLineChart
+          transactions={transactions}
+          trends={data.trends}
+          onSelectMonth={onSelectMonthToInspect}
+        />
+      </Suspense>
 
       {/* Year-over-Year (YoY) Multi-Year Total Monthly Expenditures Line Chart (Powered by Recharts) */}
-      <YearOverYearTrendChart
-        transactions={transactions}
-        cards={cards}
-        onSelectMonth={onSelectMonthToInspect}
-      />
+      <Suspense fallback={null}>
+        <YearOverYearTrendChart
+          transactions={transactions}
+          cards={cards}
+          onSelectMonth={onSelectMonthToInspect}
+        />
+      </Suspense>
 
       {/* Dual Breakdown Section: Top Categories & Card Usage */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 min-w-0">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import { Transaction, CreditCard } from '../types';
 import {
   formatThaiCurrency,
@@ -21,8 +21,11 @@ import {
   ExternalLink,
   Edit2,
 } from 'lucide-react';
-import { EditInstallmentModal } from './EditInstallmentModal';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+
+const EditInstallmentModal = lazy(() =>
+  import('./EditInstallmentModal').then((m) => ({ default: m.EditInstallmentModal }))
+);
 
 interface InstallmentPlansModalProps {
   isOpen: boolean;
@@ -446,20 +449,22 @@ export const InstallmentPlansModal: React.FC<InstallmentPlansModalProps> = ({
 
       {/* Edit Installment Schedule Modal */}
       {editingInstallment && (
-        <EditInstallmentModal
-          isOpen={true}
-          onClose={() => setEditingInstallment(null)}
-          installment={editingInstallment}
-          allPlanItems={activePlan?.items || []}
-          cards={cards}
-          onSave={(shiftedItems) => {
-            if (onUpdateInstallments) {
-              onUpdateInstallments(shiftedItems);
-            } else if (onUpdateInstallment && shiftedItems.length > 0) {
-              onUpdateInstallment(shiftedItems[0]);
-            }
-          }}
-        />
+        <Suspense fallback={null}>
+          <EditInstallmentModal
+            isOpen={true}
+            onClose={() => setEditingInstallment(null)}
+            installment={editingInstallment}
+            allPlanItems={activePlan?.items || []}
+            cards={cards}
+            onSave={(shiftedItems) => {
+              if (onUpdateInstallments) {
+                onUpdateInstallments(shiftedItems);
+              } else if (onUpdateInstallment && shiftedItems.length > 0) {
+                onUpdateInstallment(shiftedItems[0]);
+              }
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );
